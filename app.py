@@ -1,4 +1,4 @@
-# app.py — the EasyGrocery website (Streamlit), in French
+# app.py — the EpicerIA website (Streamlit), in French (project first called "EasyGrocery")
 #
 # What: the 4 screens of the approved mockup:
 #   1. "Accueil"      — the 3 inputs (postal code, radius, grocery list)
@@ -33,14 +33,16 @@ import easygrocery as eg  # noqa: E402  (must come after the key is ready)
 # Page setup, texts and small helpers
 # =====================================================================
 
-st.set_page_config(page_title="EasyGrocery", page_icon="🛒", layout="centered")
+APP_NAME = "EpicerIA"  # name shown to users (renamed from "EasyGrocery" on 2026-10-22)
+
+st.set_page_config(page_title=APP_NAME, page_icon="🛒", layout="centered")
 
 # Must always be visible (project rule + épiceries.ca terms)
 DISCLAIMER = (
     "Projet étudiant · prix indicatifs d'épiceries.ca (mis à jour environ chaque semaine, "
     "erreurs ou retards possibles) · disponibilité en magasin non garantie · "
     "cette application utilise l'IA, et l'IA peut se tromper · vérifiez toujours en magasin. "
-    "EasyGrocery n'est affilié à aucune épicerie."
+    f"{APP_NAME} n'est affilié à aucune épicerie."
 )
 
 OPTION_TITLES = {"A": "Un seul magasin", "B": "Le moins cher", "C": "Équilibré (2 magasins max)"}
@@ -141,7 +143,7 @@ stage = st.session_state.stage
 # Header (every screen): title + progress bar
 # =====================================================================
 
-st.title("🛒 EasyGrocery")
+st.title(f"🛒 {APP_NAME}")
 st.caption("Votre épicerie au meilleur prix, tout près de chez vous")
 step_number, step_name = STEP_NAMES[stage]
 st.progress(step_number / 4, text=f"Étape {step_number} sur 4 · {step_name}")
@@ -232,11 +234,13 @@ elif stage == "clarify":
                 choices[word] = kinds[0]
                 st.markdown(f"**{word}** : {kinds[0]} ✓")
             else:
-                choices[word] = st.pills(f"Quel type de « {word} » ?", kinds, default=kinds[0],
+                # When the user comes back to this screen, show the choice made before
+                previous = st.session_state.get("user_choices", {}).get(word, kinds[0])
+                choices[word] = st.pills(f"Quel type de « {word} » ?", kinds, default=previous,
                                          required=True, key=f"kind_{word}")
 
     left, right = st.columns([1, 2])
-    if left.button("← Modifier"):
+    if left.button("← Nouvelle recherche"):
         new_search()
     if right.button("Comparer les prix →", type="primary"):
         try:
@@ -291,7 +295,11 @@ elif stage == "options":
     missing = next(o["missing"] for o in options.values() if o is not None)
     if missing:
         st.warning(f"Introuvable dans les épiceries à proximité : {', '.join(missing)}")
-    if st.button("← Nouvelle recherche"):
+    # Navigation: back to screen 2 (keeps the search, no new search needed) or start again
+    left, right = st.columns(2)
+    if left.button("← Modifier les précisions"):
+        go_to("clarify")
+    if right.button("🔄 Nouvelle recherche", key="new_search_options"):
         new_search()
 
 
@@ -355,7 +363,12 @@ elif stage == "result":
     if st.session_state.explanation:
         st.success(f"✨ {no_math(st.session_state.explanation)}  \n*— écrit par l'IA*")
 
-    if st.button("🔄 Nouvelle recherche", type="primary"):
+    # Navigation: back to the 3 options (free, nothing is searched again) or start again
+    left, right = st.columns(2)
+    if left.button("← Revenir aux 3 options"):
+        st.session_state.pop("explanation", None)  # the explanation belongs to this option: ask again for the next one
+        go_to("options")
+    if right.button("🔄 Nouvelle recherche", type="primary", key="new_search_result"):
         new_search()
 
 
