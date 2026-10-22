@@ -1,0 +1,461 @@
+# EasyGrocery — Project Instructions
+
+> **This is the "living" context file of the project.**
+> Every time we learn something new or make a decision, we update this file.
+> Anyone on the team (or an AI assistant) should be able to read only this file and understand where the project stands.
+
+_Last updated: 2026-10-20_
+
+---
+
+## 1. What we are building (the idea)
+
+EasyGrocery is a small **website** that helps a person buy their **grocery list at the lowest price**, in stores **near them**.
+
+### The 3 inputs (agreed — no more, no less)
+
+| # | Input | Example |
+|---|---|---|
+| 1 | **Location** (postal code) | `H2X 1Y4` |
+| 2 | **List of groceries** | `épinards, tomates` (first test: **2 products**; final goal: any size) |
+| 3 | **Radius** in km | `5` |
+
+### The output: "The 3 shopping options"
+
+Example idea: Store A has tomatoes $1 more expensive than Store B, but spinach $3 cheaper → Store A is better overall.
+
+| Option | Name | What it means |
+|---|---|---|
+| **A** | Best single store | The one store that has **the whole list** at the **lowest total price**. |
+| **B** | Cheapest possible | Each product bought where it is cheapest, up to `MAX_STORES` stores. |
+| **C** | Best combination | The best balance between **saving money and visiting fewer stores** (e.g. 2 stores). |
+
+### Clarifying the items (✅ Agreed 2026-10-20)
+
+When a product is ambiguous, the app **asks the user before calculating**.
+Example: the user wrote `tomates`, but the stores have *cherry tomatoes*, *tomato pulp*, *organic tomatoes*, *Roma tomatoes*…
+
+- The Claude API looks at the search results and **groups them into a few clear choices** per item.
+- The app shows **all the questions on one screen** (not one by one), for example:
+
+```
+We need a few details:
+
+1. "tomates" — which one?
+   a) Regular tomatoes   b) Cherry tomatoes   c) Roma tomatoes
+   d) Organic tomatoes   e) Canned tomato pulp
+2. "épinards" — which one?
+   a) Fresh spinach (bag)   b) Frozen spinach
+```
+
+- If an item is clear (only one kind found), we **do not** ask.
+- This is **not a 4th input**: the 3 inputs stay the same; this is a follow-up question that the app needs to compare the same product in every store.
+- Answers are used to choose **the same kind of product in each chain**, so the price comparison is fair.
+
+The user then **selects A, B or C**, and the app shows the detailed shopping list for that option (which product in which store, price, distance) and a **map** of the stores.
+
+- `MAX_STORES = 3` → a **variable** at the top of the code, so we can test with 2 or 4.
+- ⚠️ To agree: the exact rule for option C (see section 9, open question Q3).
+
+Example of the summary screen:
+
+```
+Your list: épinards, tomates   |   Within 5 km of H2X 1Y4
+
+Option A – 1 store   : Maxi .................. $7.50
+Option B – cheapest  : Maxi + IGA + Metro .... $5.90  (saves $1.60, 3 stores)
+Option C – balanced  : Maxi + IGA ............ $6.10  (saves $1.40, 2 stores)
+
+Choose A, B or C:
+```
+
+### Disclaimer (must be shown in the app, always visible)
+
+> ⚠️ **EasyGrocery is a student project.** Prices come from épiceries.ca and are **indicative only**: they are updated about once a week and may contain errors or delays. **Availability in stores may change or not be exact.** Parts of this app may use AI, and **AI can make mistakes**. Always check prices in the store.
+> Price data: **épiceries.ca** (credit required by their terms of use). EasyGrocery is not affiliated with any grocery store.
+
+---
+
+## 2. Project context and constraints
+
+| Item | Detail |
+|---|---|
+| Type | University project — we must submit a deliverable (an **MVP**) |
+| Team | 4 people |
+| Coding level | Beginner (less than junior) |
+| Code location (local) | `C:\Users\jurib\Desktop\HEC\Autonme 2026\01 - TECH 60711 - S01\Travail en Equipe\Project` |
+| Guiding principle | **KISS** — Keep It Simple, Stupid |
+
+### Working rules (very important)
+
+- **Baby steps.** We build one small piece at a time.
+- **Nothing is coded unless the team asks for it explicitly.** The AI assistant only does the task it was given.
+- **Design first, code later.** We agree on decisions before writing code.
+- **All code must be well explained**: comments on every important line, and a short explanation at the top of each file/notebook cell saying *what it does* and *why*.
+- **Simple over clever.** If there are two ways to do something, choose the one a beginner can read.
+- **No backup plan for errors (for now):** if something fails (API down, postal code not found…), the code **raises an exception with a clear message**. No fake data.
+- **Update this file** every time we learn something new.
+
+---
+
+## 3. External services
+
+### 3.1 épiceries.ca API (prices) — ✅ VERIFIED 2026-10-20
+
+> Note: the correct address is **epiceries.ca** (with an **s**). `epicerie.ca` does not exist.
+> Documentation: https://epiceries.ca/developers
+
+| Item | Detail |
+|---|---|
+| Base URL | `https://epiceries.ca/api` |
+| How to call | `GET https://epiceries.ca/api?endpoint=<name>&...` |
+| API key | **None needed** — free, read-only |
+| Answer format | JSON: `{"ok": true, "data": {...}}` or `{"ok": false, "error": {"code", "message"}}` |
+| Stores (chains) | Only 6: `maxi`, `iga`, `superc`, `metro`, `provigo`, `walmart` |
+| Language | Product names are in **French** |
+| Price updates | About **once a week** |
+| Limits | "A few requests per second" maximum, no bursts, cache results (they cache 5 min) |
+| Terms | Prices are indicative; we must **credit épiceries.ca**; not affiliated with stores |
+
+Useful endpoints:
+
+| Endpoint | What it does | Main parameters |
+|---|---|---|
+| `search` | Search products | `q` (text, 2+ letters), `store`, `category`, `sort` (`price_asc`…), `limit` (max 100) |
+| `product` | One product with its price in each store (`prices[]`) | `id` |
+| `categories` | List of 71 categories (e.g. `1` = Légumes, `2` = Fruits) | — |
+
+Fields in each product result: `id`, `name`, `brand`, `size`, `price`, `unitPrice`, `store`, `discounted`, `category`, `link`, `updated`.
+
+#### ⚠️ Two important surprises (found by testing the API)
+
+1. **The API has NO store locations.** It gives prices per **chain** (e.g. "Maxi"), not per store branch. No address, no coordinates, no postal code, no radius.
+   → To respect the radius, we need **another service** to find which Maxi / IGA / Metro… branches are near the user (see 3.2). **Assumption:** a chain has the same price in all its branches.
+2. **Product search is "word search", not "smart search".**
+   - Searching `spinach` (English) finds almost nothing → the list must be in **French**, or translated.
+   - Searching `épinards` returns *baby food with spinach* first; searching `tomate` returns *tomato soup* and *sardines in tomato sauce*.
+   → We need a way to pick **the right product** (see section 6 — this is where AI could really help).
+
+### 3.2 Location services — ✅ Nominatim (agreed)
+
+We need two things:
+
+| Need | Free tool | Notes |
+|---|---|---|
+| Postal code → latitude/longitude | **Nominatim** (OpenStreetMap) via Python `geopy` | Free, no key, max 1 request/second, must send an app name |
+| Find chain branches near the user (Maxi, IGA… within X km) | **Overpass API** (also OpenStreetMap, free) — or Nominatim search | Needed because épiceries.ca has no store locations |
+| Distance between two points | `geopy.distance` (calculated in our code) | No service needed |
+| **Show a map** | **Folium** (Python library, OpenStreetMap maps) | Free; works in Colab and on a website |
+
+**Can we see the map?** Nominatim itself only returns coordinates (numbers), not a map. But with the free **Folium** library we can draw an interactive map with a pin for the user and pins for each store. Yes, we will see a map. ✅
+
+#### Designing for an easy switch to Google Maps later
+
+Idea: the rest of the program never talks to Nominatim directly. It only calls **our own simple functions**, for example:
+
+```
+get_coordinates(postal_code)  → (latitude, longitude)
+find_nearby_stores(latitude, longitude, radius_km)  → list of branches
+```
+
+Inside those functions, one variable decides which service is used:
+
+```
+LOCATION_PROVIDER = "nominatim"   # later: "google"
+```
+
+To switch to Google Maps, we only add the Google version **inside those functions**. Nothing else in the program changes. (In programming this is called an *interface* or *adapter*; for us it is just "one small file that hides which map service we use".)
+
+---
+
+## 4. Technical decisions
+
+### 4.1 Programming language — **Python** (✅ Agreed 2026-10-20)
+
+- The easiest popular language for beginners to read.
+- Works in Google Colab and can run a website (Streamlit).
+- Libraries we will use: `requests` (call APIs), `geopy` (location, distance), `folium` (map), later `streamlit` (website).
+
+### 4.2 Where we write and test the code — **Google Colab** (✅ Agreed 2026-10-20)
+
+- Nothing to install; runs in the browser. Text explanations and code live together.
+- Rule: **one person edits the notebook at a time** (say it in the team chat).
+
+### 4.2b For now: work locally on Gustavo's computer (✅ Decided 2026-10-20)
+
+- No Drive / Colab for the moment. The notebook runs with **Python 3.12 + Jupyter** on Gustavo's computer.
+- Open it in PowerShell, in the project folder: `py -m notebook EasyGrocery_MVP.ipynb` (use `py`, not `python`).
+- When Claude Code edits the notebook: in Jupyter, **File → Reload Notebook from Disk** — do not save before reloading, or the edits are lost.
+- Secret keys live in Windows environment variables (e.g. `setx GEMINI_API_KEY "..."`, then reopen PowerShell), never in the files.
+- Colab + Drive (4.2, 4.3) stays the plan for sharing with the team later.
+
+### 4.3 Where we store and share — **Gustavo's Google Drive** (✅ Agreed 2026-10-20, for now)
+
+- A Colab notebook (`.ipynb`) *is* the code. Colab saves it automatically in `My Drive/Colab Notebooks/`.
+- Local copy: *File → Download → .ipynb / .py* into `C:\Gustavo\EasyGrocery\notebooks\`.
+- Share: **Share** button → add the 3 teammates' emails.
+- Go back in time: *File → Revision history*.
+- GitHub: postponed. ⚠️ Note: putting the website online for free (section 5) will most likely need GitHub at that moment.
+
+### 4.4 Configuration variables (top of the code)
+
+```
+MAX_STORES = 3                 # max stores in an option (test with 2 or 4)
+LOCATION_PROVIDER = "nominatim"
+API_BASE_URL = "https://epiceries.ca/api"
+```
+
+---
+
+## 5. Architecture — who does what?
+
+### Who connects to the APIs and does the calculation?
+
+**Our application (our Python code) does everything.** Not Claude.
+
+- **Claude Code** (the AI assistant in this project) is a **helper for the team while building**: it designs with us, writes and explains code, tests the APIs. It does **not** run inside our website.
+- **Our app** (Python) is what the end user uses. It calls épiceries.ca, Nominatim, Overpass, does the math, and shows the result.
+- **Optional:** our app *could* call an AI (e.g. Claude through the Anthropic API) for one small job: picking the right product / translating names (section 6). That needs an API key and costs a little money per use. Decision pending (Q1).
+
+### How the website works (target)
+
+```
+ USER (browser)
+   │  types: postal code, grocery list, radius
+   ▼
+ OUR WEBSITE  (Python + Streamlit)
+   │
+   ├─1─► Nominatim ............ postal code → lat/lon
+   ├─2─► Overpass (OSM) ....... which Maxi/IGA/Metro… branches are within radius
+   ├─3─► épiceries.ca API ..... price of each product in each nearby chain
+   ├─4─► Claude API ........... understand the list, group product variants
+   │        ▲
+   │        └── USER answers the clarification questions (e.g. which tomatoes?)
+   ├─5─► Claude API ........... pick the matching product in each chain
+   ├─6─► OUR CALCULATION ...... options A, B, C   (plain math, no AI)
+   │
+   ▼
+ USER sees the 3 options + disclaimer → chooses A, B or C → sees detailed list + map
+```
+
+### Path from Colab to website
+
+1. **Colab** (now): build and test each step as a small, well-commented **function**.
+2. **Website** (later): copy the same functions into a **Streamlit** app (Streamlit = turn a Python script into a web page with a few lines; text boxes, buttons, maps).
+3. **Online** (deliverable): publish for free on **Streamlit Community Cloud** (needs GitHub) or **Hugging Face Spaces**.
+
+Because each step is a separate function, nothing has to be rewritten when we move to the website.
+
+---
+
+## 6. The hardest problem: picking the right product
+
+When the user types `tomates`, the API returns tomatoes, tomato soup, sardines in tomato sauce… We must choose **one product per chain** to compare prices fairly.
+
+Options (to decide, Q1):
+
+| Option | How | Pros | Cons |
+|---|---|---|---|
+| **1. Simple filter** | Search with a **category** (e.g. `1` = Légumes, `2` = Fruits) + take the cheapest match | No AI, free, easy to explain | Still imperfect (e.g. "1 tomato" vs "bag of 2 kg") |
+| **2. AI picks** | Send the search results to an AI and ask "which one is plain tomatoes?" | Smart; can also translate English → French | Needs API key, costs a little, AI can make mistakes (→ disclaimer) |
+| **3. Start with 1, add 2 later** | MVP with the filter; AI as an improvement | Baby steps, working MVP fast | — |
+
+**Assistant's recommendation:** option 3.
+
+Also: products come in different sizes. Comparing `unitPrice` (price per 100 g) may be fairer than `price`. To decide (Q2).
+
+---
+
+## 6b. Use the Claude API? → **Hybrid approach** (status: ✅ Agreed 2026-10-20)
+
+A teammate proposed doing all 5 steps with only the **Claude API** (Anthropic's AI service that our program can call).
+
+### What the Claude API is
+
+- An AI model our Python code can **send a message to** and get an answer from.
+- Needs an **API key** (account at console.anthropic.com) and is **paid per use** (per "token" ≈ ¾ of a word).
+- By itself, it **cannot see the internet or our APIs**. It only knows what we send it, unless we give it **tools**:
+  - *Our own tools*: we write Python functions (e.g. `get_prices()`); Claude decides when to call them, **our code runs them**.
+  - *Anthropic's tools*: web search, web fetch, code execution (run on Anthropic's servers).
+
+### Can it do each step alone?
+
+| Step | Claude API alone? | Why |
+|---|---|---|
+| 1. Postal code → location | ❌ Not reliably | It does not know exact coordinates; it may guess. It needs a tool (Nominatim) that **we** code. |
+| 2. Find nearby stores | ❌ Not reliably | Same: it needs real map data (Overpass) through a tool **we** code. Web search is not precise enough for "within 5 km". |
+| 3. Find the items + prices | ⚠️ Only with a tool | Prices change weekly; Claude does not know them. It must call épiceries.ca through a tool. **Risk: if anything fails, it may invent prices.** |
+| 4. Calculation A/B/C | ⚠️ Possible, not recommended | AI can make math mistakes. Plain Python is exact, free and easy to test. |
+| 5. Give the result | ✅ Yes, very good at it | Writing a friendly, clear explanation is where AI shines. |
+
+**Conclusion:** "Only Claude API" is not really possible — someone must still write the code that connects to Nominatim, Overpass and épiceries.ca. Claude would just be *choosing when* to call that code. So we would have the same amount of code **plus** AI cost and AI risk.
+
+### Comparison
+
+| | Our code does everything | Claude API does everything (with tools) | **Hybrid (recommended)** |
+|---|---|---|---|
+| Correct prices / math | ✅ Exact | ⚠️ Can make mistakes | ✅ Exact |
+| Cost | Free | Paid per search | Small cost, only for the AI parts |
+| Easy to explain/test (deliverable) | ✅ | ❌ Harder ("why did it answer that?") | ✅ |
+| Understands free text / English | ❌ | ✅ | ✅ |
+| Picks the right product (`tomates` ≠ tomato soup) | ⚠️ Category filter | ✅ | ✅ |
+
+### Recommended hybrid: AI only where it adds real value
+
+| Step | Who does it |
+|---|---|
+| Read the 3 inputs | Our code |
+| Postal code → location | Our code (Nominatim) |
+| Nearby stores (exception if none) | Our code (Overpass) |
+| Understand the list ("I want spinach and tomatoes" → `épinards`, `tomates`) | **Claude API** |
+| Search products in épiceries.ca | Our code |
+| Group the results into clear choices and **ask the user to clarify** | **Claude API** + our code (shows the questions) |
+| Pick the matching product in each chain | **Claude API** |
+| Calculate options A, B, C | Our code (plain math) |
+| Show the 3 options; user selects A/B/C; detailed list + map | Our code |
+| Explain the result in friendly words | **Claude API** (optional) |
+
+This is the order of the steps in the Colab notebook (`notebooks/EasyGrocery_MVP.ipynb`).
+Location comes first on purpose: if there is no store in the radius, we stop early, before asking the user any questions.
+
+### Rough cost (prices on 2026-10-20, per 1 million tokens: input / output)
+
+| Model | Price | Cost of one search (estimate ~20,000 tokens) |
+|---|---|---|
+| Claude Haiku 5.5 (fast, cheapest) | $0.10 / $0.50 | well under 1 cent |
+| Claude Sonnet 5.5 | $2 / $10 | ~ 5 cents |
+| Claude Opus 5.5 (most capable) | $4 / $20 | ~ 10 cents |
+
+Estimates only — to be measured when we test. For a university demo, the cost is small, but **someone must create the account and add a payment method**, and the API key must be kept **secret** (never written inside the notebook we share).
+
+---
+
+## 7. Proposed folder structure
+
+```
+EasyGrocery/
+├── projectInstructions.md     ← this file (always up to date)
+├── README.md                  ← short "what is this and how to run it" (for the professor)
+├── test_gemini_epiceries.py   ← connection test épiceries.ca + Gemini (not part of the app)
+└── notebooks/
+    └── EasyGrocery_MVP.ipynb  ← the Colab notebook (skeleton created 2026-10-20)
+```
+
+How to open the notebook in Colab: go to https://colab.research.google.com → *File → Upload notebook* → choose `notebooks/EasyGrocery_MVP.ipynb`. Colab then saves it in `My Drive/Colab Notebooks/`. From then on, **the Drive copy is the main one**; download it back here from time to time.
+
+(Later, for the website: `app.py` for Streamlit.)
+
+---
+
+## 8. Roadmap (baby steps)
+
+| # | Step | Status |
+|---|---|---|
+| 0 | Write the project context (this file) | ✅ Done |
+| 1 | Agree on language, tools, storage | ✅ Python + Colab + Drive |
+| 2 | Find the real épiceries.ca API details | ✅ Done (section 3.1) |
+| 3 | Agree on the architecture: hybrid approach (section 6b) | ✅ Done |
+| 4 | Create the Colab notebook skeleton (no code) | ✅ Done — `notebooks/EasyGrocery_MVP.ipynb` |
+| 5 | Upload the notebook to Drive, open it in Colab, share it with the team | ⏸️ Later (working locally for now, see 4.2b) |
+| 5b | Local setup: Python 3.12 + Jupyter + libraries | ✅ Done |
+| 5c | Notebook Part 0.2: configuration variables | ✅ Done |
+| 5d | Connection test épiceries.ca + Gemini (`test_gemini_epiceries.py`) | ✅ Done — works |
+| 6 | Decide open questions (section 9) | ⏳ Open |
+| 7 | Notebook Step 1: read the 3 inputs | ✅ Done |
+| 8 | Notebook Step 2: postal code → lat/lon (Nominatim) | ✅ Done |
+| 9 | Notebook Step 3: nearby chain branches (Overpass) + distance | ✅ Done (tested by Claude Code) |
+| 10 | Notebook Step 4: understand the list (Gemini) | ✅ Done |
+| 11 | Notebook Step 5: search products in épiceries.ca | ✅ Done |
+| 12 | Notebook Step 6: clarify items with the user (Gemini) | ✅ Done |
+| 13 | Notebook Step 7: pick the matching product per chain (Gemini) | ✅ Done |
+| 14 | Notebook Step 8: calculate options A, B, C (`MAX_STORES`) | ✅ Done (checked against paper) |
+| 15 | Notebook Step 9: show the 3 options + user selects A/B/C | ✅ Done (tested by Claude Code) |
+| 16 | Notebook Step 10: detailed list + map (Folium, saved as `easygrocery_map.html`) | ✅ Done (tested by Claude Code) |
+| 17 | Notebook Step 11: friendly explanation (Gemini, English) | ✅ Done (tested by Claude Code) |
+| 17b | Notebook Part 2: `run_easygrocery()` end to end | 🛠️ Written; full run blocked by the Gemini daily quota (see section 11) |
+| 17c | Notebook Part 3: 6 automatic tests (no AI) | ✅ All pass |
+| 18a | README.md in French (for the professor) | ✅ Done (team names to fill) |
+| 18b | Website screen mockup (design first) | ✅ Approved ("modern" version, 2026-10-21) |
+| 18c | Website: `easygrocery.py` + `app.py` + `.streamlit/config.toml` (Streamlit 1.66, French) | ✅ Written; 4 screens tested with Streamlit AppTest (AI replaced by fixed answers); screen 1 checked in the browser (desktop + mobile) |
+| 18d | Full website test with AI (~6 Gemini requests) | ⏳ When quota / paid API |
+| 19 | Publish online (needs GitHub + Streamlit Community Cloud accounts) | ⏳ Later |
+
+---
+
+## 9. Open questions (team must decide)
+
+| # | Question | Assistant's suggestion |
+|---|---|---|
+| Q1 | How do we pick the right product from search results? | **Partly decided:** Claude API groups results, user clarifies, Claude picks the matching product per chain. Still open: use the category filter too? |
+| Q2 | ~~Compare by `price` or `unitPrice`?~~ ✅ **Step 7 (2026-10-21): compare by unit price** (`unitPrice.raw`, includes sales), only in the same unit (the most common one); in each chain keep the lowest unit price; keep the package price to show. **Step 8 (2026-10-21): options are ranked by the cost of the same quantity** (1 kg / 1 L / 1 unit of each product, from unit prices) **and also show the package total** ("what you pay at the register"). | — |
+| Q3 | ~~Exact rule for option C?~~ ✅ (2026-10-21) **C = best total with up to 2 stores**; B = up to `MAX_STORES` (3); A = 1 store. Ties: fewer stores, then closer. | — |
+| Q4 | Must the user type the list in French? | Yes for the MVP (the API is in French); translation later with AI |
+| Q5 | What if a chain has no branch within the radius, or a product is missing? | That chain is excluded; show "missing products" clearly; raise an exception if no store at all |
+| Q6 | ~~Which AI?~~ ✅ Website: **Claude Haiku 5.5**, paid with prepaid credit (decided 2026-10-22). Notebook: still Google Gemini (`gemini-flash-latest`) | Website ≈ 0,5 ¢ per 2-product search |
+
+---
+
+## 10. Decision log
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-10-20 | Project folder is `C:\Gustavo\EasyGrocery` | Chosen by Gustavo |
+| 2026-10-20 | `projectInstructions.md` is the single source of project context | Whole team (and AI) shares the same information |
+| 2026-10-20 | Language **Python**; tool **Google Colab** | Easiest for beginners; nothing to install |
+| 2026-10-20 | Storage: **Gustavo's Google Drive** for now (GitHub postponed) | Simplest; Colab saves to Drive automatically |
+| 2026-10-20 | Only **3 inputs**: location, grocery list, radius | Project restriction; keep it simple |
+| 2026-10-20 | Output: **3 shopping options A/B/C**, user selects one | Answers "is a second store worth it?" |
+| 2026-10-20 | `MAX_STORES = 3` as a variable | Easy to test with 2 or 4 |
+| 2026-10-20 | Location service: **Nominatim**, behind our own functions so Google Maps can be added later | Free now, easy switch later |
+| 2026-10-20 | **No backup plan:** errors raise a clear exception | KISS |
+| 2026-10-20 | Disclaimer always visible (AI mistakes, prices/availability not exact, credit épiceries.ca) | Honesty + required by épiceries.ca terms |
+| 2026-10-20 | Final product is a **website**; our app (not Claude) calls the APIs and calculates | Claude Code is the team's building assistant |
+| 2026-10-20 | **Hybrid approach**: our code for location, stores, prices, math; Claude API for language tasks | Exact math and prices + smart understanding of products |
+| 2026-10-20 | **Clarify ambiguous items** with the user (all questions on one screen) before calculating | "tomates" can mean cherry, Roma, organic, canned… — compare the same product everywhere |
+| 2026-10-20 | Colab notebook skeleton created (titles + explanations, no code yet) | Baby steps; the team sees the whole plan |
+| 2026-10-22 | **Stores from a local file** (Step 3): `update_stores.py` downloads ONCE all Maxi/IGA/Super C/Metro/Provigo/Walmart of Québec from Overpass into `data/stores_QC.json` (replaces the file only if the download worked and has > 500 stores). `STORES_PROVIDER = "file"` then reads it (no internet, never busy); the site shows the file date. **Updated by hand** when Gustavo asks (no scheduled task, his choice). ⚠️ First download failed 3× (Overpass 502) → `STORES_PROVIDER` stays `"overpass"` until the file exists | Overpass busy again during Gustavo's test ("Le service de carte… est occupé") |
+| 2026-10-22 | ✅ **Stores file downloaded** (5th try): `data/stores_QC.json`, **858 stores** (IGA 286, Metro 184, Maxi 173, Super C 107, Walmart 74, Provigo 34), 405 without address. `STORES_PROVIDER = "file"` is now active. Step 3 takes ~0,25 s (was up to 48 s with Overpass) and finds the same chains as before (H2X 1Y4, J3Y 5E8, H3T 1J4, G1R 4P5 checked). Next update: by hand, `py update_stores.py`, when Gustavo asks |
+| 2026-10-22 | **Missing store addresses**: on screen 4, for the stores to visit that have no address in OpenStreetMap, the site asks Nominatim "reverse" (position → nearest address, free, 1 request per store, remembered) and shows "≈ … (adresse approximative)". If Nominatim fails, it still shows "adresse non disponible" (extra info only). Also: 4th download attempt of the stores file failed — overpass-api.de and overpass.private.coffee both timed out while épiceries.ca, Nominatim and Google answered (Overpass servers down, not our connection) | Gustavo's test: Metro showed "address non disponible" |
+| 2026-10-22 | Team presentation: `EasyGrocery_presentation_equipe.docx` (French, simple words, 4 pages: problem, 4 screens, 11-step flow, technologies, cost, decisions, lessons, limits, what we ask the team) | Gustavo needs the team's approval |
+| 2026-10-22 | **Website AI = Claude Haiku 5.5 for all 4 AI steps** (`AI_PROVIDER` all `"claude"`, `CLAUDE_MODEL = "claude-haiku-5-5"`, effort `low`). Paid with **prepaid credit, no auto-reload** (cannot overspend). Gemini and Groq stay in the code as options. Step 7 now also tells the AI which kinds are NOT wanted (from Step 6) | Best Step 7 quality in our tests, no 503, ≈ 0,5 ¢ per 2-product search (≈ 1 000 searches for 5 $) |
+| 2026-10-21 | ~~Mixed AI in the website~~ (replaced 2026-10-22, see above) — (`easygrocery.py`): `AI_PROVIDER` is a dictionary per step → **Groq (gpt-oss-120b) for Steps 4, 6, 11; Gemini for Step 7**. All AI steps go through `ask_ai(step, ...)`; `missing_ai_keys()` checks both keys. Notebook still Gemini only | Groq: fast, no 20/day limit, but 8 000 tokens/minute (too small for Step 7). Gemini only for Step 7 → 2 Gemini requests per search with 2 products (≈10 searches/day) instead of 6, and fewer 503 |
+| 2026-10-21 | **Postal code → GeoNames file** (`LOCATION_PROVIDER = "geonames"`, `data/geonames_CA.txt`, CC-BY 4.0, credit shown in the site and README). Approximate: center of the first 3 characters (FSA). geocoder.ca and Nominatim stay available | geocoder.ca's free version blocked us the same day ("74 requests"). The file has no limit, no internet, never "busy". Error vs exact position: J3Y 5E8 ≈ 1.6 km, H2X 1Y4 ≈ 0.3 km. GeoNames also offers `CA_full.csv.zip` (full postal codes) — not downloaded (not asked) |
+| 2026-10-21 | ~~Postal code service = geocoder.ca~~ (replaced the same day, see above) (`LOCATION_PROVIDER = "geocoder_ca"`, in the notebook and `easygrocery.py`). Nominatim stays available as an option. Stores still come from Overpass | Nominatim did not find `J3Y 5E8` (nor `J3Y`); OpenStreetMap only has part of Canada's postal codes. geocoder.ca found it (Saint-Hubert). Used as the main service, not as a backup (no-backup rule) |
+| 2026-10-21 | **Website in French**; **README in French** (team names left blank for the team to fill) | Users are in Québec; product names are already French; course deliverable in French |
+| 2026-10-21 | Website code = 2 new files: **`easygrocery.py`** (the functions, copied unchanged from the notebook) + **`app.py`** (the Streamlit screens). The notebook stays as the explained document. Rule: when a function changes, change it in `easygrocery.py` | One copy of the logic for the website; the notebook keeps its teaching value |
+| 2026-10-21 | Keep the AI design as it is (**Gemini Flash, one request per product** in Steps 6–7) — no Flash-Lite, no grouping. To save the 20 requests/day: test with **Part 2 only**; Claude Code does not spend quota on tests without asking first. Gustavo is considering a **paid API** for more tests | Quality first: grouping Step 7 or a smaller model would probably lower the quality of the product matching |
+| 2026-10-21 | AI = **Google Gemini, free tier** (`gemini-flash-latest`), key in Windows variable `GEMINI_API_KEY`. Replaces the Claude API in the plan (sections 5, 6b: read "Claude API" as "the AI") | Free, no credit card, Gustavo already has a working key. (Claude Opus 5.5 was considered first, but it needs a paid account) |
+| 2026-10-20 | Work **locally** for now (Python 3.12 + Jupyter on Gustavo's computer); Drive/Colab later | Simpler to start; Claude Code edits the files directly |
+
+---
+
+## 11. Things we learned (log)
+
+| Date | What we learned |
+|---|---|
+| 2026-10-20 | The real API is **epiceries.ca** (with an s). Free, no key. Docs: https://epiceries.ca/developers |
+| 2026-10-20 | épiceries.ca gives prices per **chain** (6 chains), **no store locations** → need OpenStreetMap to find nearby branches. |
+| 2026-10-20 | Search is word-based and **in French**: `spinach` finds ~nothing; `tomate` also returns soup and sardines. |
+| 2026-10-20 | API has 71 categories (e.g. 1 = Légumes, 2 = Fruits) that can filter search results. |
+| 2026-10-20 | Prices are updated about weekly; we must credit épiceries.ca. |
+| 2026-10-20 | Nominatim gives coordinates only; **Folium** can draw the map for free. |
+| 2026-10-20 | A Colab notebook stores the code itself; auto-saved in Drive, downloadable as `.ipynb` / `.py`. |
+| 2026-10-20 | The price comparison (options A/B/C) is plain math — no AI needed. |
+| 2026-10-20 | The Claude API alone cannot find locations, stores or prices; it needs tools that we code. Best used for language tasks (understand the list, pick products, explain results). Paid per use; needs a secret API key. |
+| 2026-10-20 | Gustavo's Anaconda install is broken → installed Python 3.12 with `winget`. Run it with `py` (typing `python` opens the Microsoft Store). |
+| 2026-10-20 | Searching `tomates` at Maxi returns 20 products: soups, tortillas, juice, tuna… and real tomatoes (Roma, en grappes). Confirms we need the AI to pick. |
+| 2026-10-22 | **Claude Haiku 5.5 test** (paid, prepaid credit, key `ANTHROPIC_API_KEY`, effort `low`), with the new Step 7 question ("NOT these other kinds: …", kinds from Step 6). **Step 7 ✅**: épinards frais Provigo 0,47 / Metro 1,75 / IGA 1,40 = reference; tomates rouges: Metro "en vigne" 0,61, IGA "en grappe" 0,44, Maxi "sur vigne rouge" 0,44 → all real red tomatoes (3.8 Flash had missed them); no Roma, no canned, no baby spinach. Only doubtful pick: Maxi "Épinards à feuilles entières (300 g)" (fresh or frozen?). Steps 4, 6, 11 ✅ (Step 4: `lait 2%` and `œufs` kept; Step 6: "Tomates rouges" first). **Real cost for a 2-product search: ≈ 0,5 cent** (Step 7 = 0,32 ¢; Steps 4+6+11 = 0,16 ¢); ~2 s per small call, ~6 s per Step 7 call. |
+| 2026-10-22 | Same moment: **Gemini 3.6 Flash and 3.5 Flash also 503**. So all free Flash models were saturated together (only Flash Lite answered the day before) → a fallback list between Flash models would not have helped. |
+| 2026-10-22 | Gustavo's website test (new Gemini key in a new project): Groq part OK, Step 7 on Gemini 3.8 Flash → **503 high demand**. Quality test of **Gemini 3.7 Flash** for Step 7 → also **503** at the same moment (no result). A second key does not help against 503 (the model is saturated for everyone); rotating keys across projects to add free quota may break Google's terms → not recommended. |
+| 2026-10-21 | ✅ **First full website run** (Claude Code, browser): J3Y 5E8, 5 km, `épinards, tomates`; Step 7 temporarily on Gemini 3.5 Flash Lite (3.8 Flash quota used up), then set back to `gemini-flash-latest`. All 4 screens work: 5 stores (IGA 0,6 km, Super C, Maxi, Walmart, Metro), Groq kinds, options A 10,10 $ / B = C 8,90 $ (IGA + Maxi), list, map, French AI explanation. Found and fixed: prices lost their "$" on screen 4 (Streamlit reads text between two "$" as math) → `money()` writes `&#36;`. As expected, Flash Lite picked wrong products (baby spinach for "Épinards frais", canned 796 ml tomatoes for "Tomates fraîches entières"). |
+| 2026-10-21 | Google AI Studio quotas (free): **Gemini 3.8 Flash = 5 RPM, 250K TPM, 20 RPD** (22/20 used today → exhausted until tomorrow); **Gemini 3.5 Flash Lite = 15 RPM, 250K TPM, 500 RPD**. Step 7 quality test with 3.5 Flash Lite (2 requests), choices "Épinards frais" / "Tomates rouges": **❌ worse** — it took "Jeunes épinards" (baby spinach, a different kind) at IGA and Maxi, and "Tomates Roma" as "Tomates rouges" at Maxi; missed Metro's "Sac d'épinards". It did include some valid red tomatoes on the vine that 3.8 Flash had missed. Conclusion: do not use Flash Lite for Step 7. |
+| 2026-10-21 | Mixed test: Groq Steps 4 and 6 ✅ (0.9 s, 1.4 s, 15.8 s); Step 7 on Gemini ❌ 503 "high demand" again → full mixed run not verified yet. Groq's first tomato kind is "Tomates entières" (ambiguous: fresh or canned whole?) where Gemini said "Tomates rouges". Gemini Flash models available with our key: 2.5-flash, 3.5-flash, 3.6-flash, 3.7-flash, 3.8-flash (= flash-latest), + lite versions; each model has its own free quota. |
+| 2026-10-21 | **Groq test (gpt-oss-120b, free tier)**: Step 4 ✅ (`épinards`, `tomates`, ~2 s); Step 6 ✅ but different labels (épinards: "frais", "hachés surgelés"; tomates: "entières", cerises, Roma, en dés, séchées, en conserve — no "Tomates rouges"); **Step 7 ❌ blocked**: free tier = **8 000 tokens per minute**, and Groq counts prompt + max answer: the épinards request asked 12 491 tokens (error 413 `rate_limit_exceeded`). "tomates" (446 products) would be ~3× bigger. Groq models in our account: gpt-oss-120b, gpt-oss-20b, qwen3.8-27b (+ voice/safety models). |
+| 2026-10-21 | geocoder.ca: free, no key, JSON with `latt`/`longt`; unknown code → `"error"` (code 008); throttles quickly (429 even at 1 request / 1.5 s during tests; "max 2 per sec", daily limit, see geocoder.ca/pricing). 1 request per search is fine. Near `J3Y 5E8` (5 km): Maxi, IGA, Super C, Metro, **Walmart**. |
+| 2026-10-21 | Website: Streamlit re-runs the whole script after every click → every result and AI answer is saved in `st.session_state` (no repeated API calls). Map shown with `st.iframe` (`st.components.v1.html` is deprecated). Theme in `.streamlit/config.toml`. On Streamlit Cloud the key will come from `st.secrets`. Overpass was busy (502/504) several times today and once took 48 s. |
+| 2026-10-21 | ⚠️ **Gemini free tier: only 20 requests per day** for `gemini-flash-latest` (= `gemini-3.8-flash`); error `429 RESOURCE_EXHAUSTED`. One EasyGrocery run uses 2 × (number of products) + 2 requests (Steps 4, 6, 7, 11) → about 3 runs/day with 2 products. Quota is per model: `gemini-flash-lite-latest` (`gemini-3.5-flash-lite`) still answered. To decide: switch model and/or group the requests of Steps 6–7 (1 request per step instead of 1 per product). |
+| 2026-10-21 | `unitPrice.value` and `unitPrice.raw` can differ: `raw` uses the current (sale) price, e.g. 142 g for $1 → raw `0.70/100g`, value 2.11 → we use `raw`. Some products are priced per `unité` (e.g. spinach bunch) and cannot be compared with per-100 g ones. Gemini's matching varies a bit between runs (e.g. "Tomates rouges en grappe" sometimes included, sometimes not) → known limit, AI disclaimer. |
+| 2026-10-21 | épiceries.ca search details: exact letters (Maxi `œufs` vs IGA `oeufs` → search both spellings); max 100 results per call, more pages with `offset` (we read up to 300). **Super C returns 0 products for everything** (`lait`, `pain`, `tomates`…) → in practice Super C is never compared. Step 5 for 2 words × 5 chains ≈ 20 s. |
+| 2026-10-21 | Overpass test (5 km around H2X 1Y4): 161 shops; our 5 chains found (Provigo 0.19 km … Maxi 1.69 km), **no Walmart**. Many stores have **no address** in OpenStreetMap (coordinates only). Overpass sometimes answers **502 (busy)** → wait 1 minute and retry. |
+| 2026-10-21 | Same kind of product comes in very different sizes between chains (e.g. `340g` box, `3l` basket, sold by weight with size `None`). épiceries.ca gives `unitPrice` = `{"value": 0.99, "unit": "100 g"}` → a ready-made way to compare quantities (see Q2). |
+| 2026-10-20 | **Gemini free API works** with épiceries.ca: it picked plain tomatoes from the 20 results (`test_gemini_epiceries.py`, model `gemini-flash-latest`, key in `GEMINI_API_KEY`). |

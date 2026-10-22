@@ -1,0 +1,6012 @@
+{
+ "updated": "2026-10-22",
+ "source": "© OpenStreetMap contributors (ODbL)",
+ "stores": [
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.4060804,
+   "longitude": -73.4964169
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.4459086,
+   "longitude": -73.8156631
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra Châteauguay",
+   "address": "90 Boulevard d'Anjou",
+   "latitude": 45.3596381,
+   "longitude": -73.7334332
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "105 Rue Principale",
+   "latitude": 45.3572064,
+   "longitude": -73.7570174
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.3584805,
+   "longitude": -73.7226325
+  },
+  {
+   "chain": "provigo",
+   "name": "Provigo",
+   "address": "address not available",
+   "latitude": 45.5088138,
+   "longitude": -73.5717973
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "6381 Route Transcanadienne",
+   "latitude": 45.4671133,
+   "longitude": -73.8268437
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "Boulevard Taschereau",
+   "latitude": 45.4216883,
+   "longitude": -73.4866387
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.120392,
+   "longitude": -73.990317
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "7200 Boulevard Taschereau",
+   "latitude": 45.4604109,
+   "longitude": -73.4679184
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "750 Avenue Du Phare Ouest",
+   "latitude": 48.8521515,
+   "longitude": -67.5372693
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra Valérie et Martin Varennes",
+   "address": "1777 Route 132",
+   "latitude": 45.6690317,
+   "longitude": -73.4309054
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.5390707,
+   "longitude": -73.472276
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.501088,
+   "longitude": -73.4260498
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.4801212,
+   "longitude": -74.2890645
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "535 Rue Samuel-De Champlain",
+   "latitude": 45.6014215,
+   "longitude": -73.4448431
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 46.8198661,
+   "longitude": -71.3305583
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Deschênes",
+   "address": "255 Chemin Sainte-Foy",
+   "latitude": 46.8044654,
+   "longitude": -71.2309819
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "977 Avenue Cartier",
+   "latitude": 46.8046375,
+   "longitude": -71.22686
+  },
+  {
+   "chain": "provigo",
+   "name": "Provigo",
+   "address": "address not available",
+   "latitude": 46.8372622,
+   "longitude": -71.3565143
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.5076575,
+   "longitude": -73.5632765
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.703786,
+   "longitude": -73.6506635
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.7048933,
+   "longitude": -73.6479842
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.7036472,
+   "longitude": -73.6362166
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 46.930395,
+   "longitude": -71.3151951
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 46.1823977,
+   "longitude": -73.6958204
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 46.0211185,
+   "longitude": -73.4506057
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 46.0320509,
+   "longitude": -73.4304698
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 46.2941743,
+   "longitude": -72.6696442
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.4767393,
+   "longitude": -73.6147435
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 46.4058179,
+   "longitude": -70.3529898
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.6300993,
+   "longitude": -73.8136644
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.6365088,
+   "longitude": -73.7912427
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.6132912,
+   "longitude": -73.4504355
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 46.8549273,
+   "longitude": -71.4176421
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "2828 Avenue Champfleury",
+   "latitude": 46.8480223,
+   "longitude": -71.2347035
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 46.6516399,
+   "longitude": -71.3131602
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 46.3304002,
+   "longitude": -72.5929562
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart Supercentre",
+   "address": "address not available",
+   "latitude": 46.3241616,
+   "longitude": -72.5655232
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.4130628,
+   "longitude": -72.7496786
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "815 Avenue Myrand",
+   "latitude": 46.7889272,
+   "longitude": -71.2693786
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.5202602,
+   "longitude": -73.6243723
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "825 Rue Saint-Charles Ouest",
+   "latitude": 45.529166,
+   "longitude": -73.5144558
+  },
+  {
+   "chain": "provigo",
+   "name": "Provigo",
+   "address": "16900 TransCanada Hwy",
+   "latitude": 45.4536921,
+   "longitude": -73.8514268
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.4323076,
+   "longitude": -73.8495372
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "92 2e Rue Ouest",
+   "latitude": 48.4427654,
+   "longitude": -68.5221456
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "1855 Boulevard René-Laennec",
+   "latitude": 45.6064767,
+   "longitude": -73.715085
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "4175 Boulevard de Shawinigan-Sud",
+   "latitude": 46.5047093,
+   "longitude": -72.7280524
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.795414,
+   "longitude": -74.0274633
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 47.3600499,
+   "longitude": -70.0542212
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 47.3644086,
+   "longitude": -70.037388
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "350 Rue Belvédère Sud",
+   "latitude": 45.3961159,
+   "longitude": -71.8956463
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.533193,
+   "longitude": -73.4857644
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.4626751,
+   "longitude": -73.8228345
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "2820 Boulevard de Salaberry",
+   "latitude": 45.4837424,
+   "longitude": -73.804649
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.6692647,
+   "longitude": -73.5069473
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "2360 Chemin Sainte-Foy",
+   "latitude": 46.7865507,
+   "longitude": -71.2825532
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "318 Boulevard Saint-Luc",
+   "latitude": 45.3571758,
+   "longitude": -73.2994233
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "850 Boulevard Thibeau",
+   "latitude": 46.3881248,
+   "longitude": -72.5533667
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "165 Boulevard Sainte-Madeleine",
+   "latitude": 46.3661876,
+   "longitude": -72.5093073
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "601 Boulevard Jutras Est",
+   "latitude": 46.0584471,
+   "longitude": -71.9381523
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "2650 Aveunue de Grand-Mère",
+   "latitude": 46.6032807,
+   "longitude": -72.7115345
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "8 Boulevard Des Îles",
+   "latitude": 50.020318,
+   "longitude": -66.8831358
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "3600 Boulevard Saint-Joseph Est",
+   "latitude": 45.551752,
+   "longitude": -73.564648
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.6092331,
+   "longitude": -73.4511165
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.5679098,
+   "longitude": -73.5894835
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "4325 Rue Jean-Talon Est",
+   "latitude": 45.5695531,
+   "longitude": -73.5904206
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.510411,
+   "longitude": -73.5749971
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.5519073,
+   "longitude": -73.8680046
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.5411617,
+   "longitude": -73.8922521
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "2925 Rue Sherbrooke Est",
+   "latitude": 45.5409731,
+   "longitude": -73.5592925
+  },
+  {
+   "chain": "metro",
+   "name": "Metro Alimentation Maxime Faucher",
+   "address": "8032 Avenue des Églises",
+   "latitude": 46.7228947,
+   "longitude": -71.2674802
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 47.6732599,
+   "longitude": -68.8719366
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "4900 Avenue Fardel",
+   "latitude": 46.2715535,
+   "longitude": -72.5053632
+  },
+  {
+   "chain": "metro",
+   "name": "Metro Plus - Marché d'alimentation Domaine",
+   "address": "6550 Rue Sherbrooke Est",
+   "latitude": 45.5819624,
+   "longitude": -73.5430252
+  },
+  {
+   "chain": "metro",
+   "name": "Supermarché Metro Mont-Royal",
+   "address": "2275 Avenue du Mont-Royal Est",
+   "latitude": 45.5374033,
+   "longitude": -73.5707588
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "20 Rue de la Mer",
+   "latitude": 48.0165046,
+   "longitude": -66.683611
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "1000 Suite 6 Boulevard du Séminaire Nord",
+   "latitude": 45.3376712,
+   "longitude": -73.2697229
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "699 Rue Clemenceau",
+   "latitude": 46.8739549,
+   "longitude": -71.1997329
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "2600 Ontario E.",
+   "latitude": 45.5337498,
+   "longitude": -73.5510348
+  },
+  {
+   "chain": "iga",
+   "name": "Marché Tradition",
+   "address": "2340 Boulevard Rosemont",
+   "latitude": 45.5448971,
+   "longitude": -73.5873471
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "1293 Avenue Laurier Est",
+   "latitude": 45.5329444,
+   "longitude": -73.5844346
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "4530 Route de Fossambault",
+   "latitude": 46.8413287,
+   "longitude": -71.6098237
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.7185808,
+   "longitude": -73.4704862
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.7486272,
+   "longitude": -73.4544771
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.7842028,
+   "longitude": -73.4131086
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.7434986,
+   "longitude": -73.4507006
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "315 Rue Valmont",
+   "latitude": 45.7692505,
+   "longitude": -73.4461072
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 48.8244872,
+   "longitude": -64.4728492
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "3050 Boulevard de Portland",
+   "latitude": 45.4020782,
+   "longitude": -71.9486961
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "2101 avenue Dollard",
+   "latitude": 45.4319841,
+   "longitude": -73.6334481
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.535581,
+   "longitude": -73.6989551
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "Rue d'Acton",
+   "latitude": 45.6455314,
+   "longitude": -72.5738832
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "6000 Rue Laurendeau",
+   "latitude": 45.4583543,
+   "longitude": -73.5880765
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "375 Jean-Talon Ouest",
+   "latitude": 45.5307337,
+   "longitude": -73.6232425
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "1880 Avenue Dollard",
+   "latitude": 45.4297244,
+   "longitude": -73.6349673
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "address not available",
+   "latitude": 45.4219818,
+   "longitude": -71.8703862
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "1100 13e Avenue Nord",
+   "latitude": 45.4229571,
+   "longitude": -71.8711023
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "147 Avenue Atwater",
+   "latitude": 45.480337,
+   "longitude": -73.5759951
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra L'Île-Bizard Sevigny",
+   "address": "640 Boulevard Jacques-Bizard",
+   "latitude": 45.4951695,
+   "longitude": -73.8776618
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.4481334,
+   "longitude": -73.6175329
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.5748835,
+   "longitude": -73.5831204
+  },
+  {
+   "chain": "provigo",
+   "name": "Provigo",
+   "address": "address not available",
+   "latitude": 45.4668999,
+   "longitude": -73.5438562
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra",
+   "address": "999 Avenue de Bourgogne",
+   "latitude": 46.7653425,
+   "longitude": -71.309234
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 46.7625174,
+   "longitude": -71.3186929
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.6071188,
+   "longitude": -73.5848209
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Super Marché Laplante",
+   "address": "420 2e Avenue",
+   "latitude": 45.3045854,
+   "longitude": -73.2311162
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.5567654,
+   "longitude": -73.7648421
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi Saint-Romuald",
+   "address": "940 Chemin du Sault",
+   "latitude": 46.7300367,
+   "longitude": -71.2711757
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "1060 Boulevard Guillaume-Couture",
+   "latitude": 46.7310469,
+   "longitude": -71.2674254
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.5759569,
+   "longitude": -73.9179675
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "3700 Boulevard Saint-Charles",
+   "latitude": 45.4585201,
+   "longitude": -73.8656051
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra Marché Galvin",
+   "address": "3701 Boulevard Saint-Charles",
+   "latitude": 45.45931,
+   "longitude": -73.8637444
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra",
+   "address": "address not available",
+   "latitude": 45.6433974,
+   "longitude": -73.8158094
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.6452445,
+   "longitude": -73.8597303
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "760 Rue Jean-Talon Est",
+   "latitude": 45.5399261,
+   "longitude": -73.6132764
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "44 Boulevard de la Cité-des-Jeunes",
+   "latitude": 45.4079914,
+   "longitude": -74.0369816
+  },
+  {
+   "chain": "metro",
+   "name": "Metro Plus Marché Saint-Augustin l'Hêtrière",
+   "address": "3525 Rue de l'Hêtrière",
+   "latitude": 46.7570041,
+   "longitude": -71.3757974
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra Vallée",
+   "address": "490 28e Avenue",
+   "latitude": 45.4374002,
+   "longitude": -73.6875573
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "885 Boulevard Foucault",
+   "latitude": 45.9025344,
+   "longitude": -72.473895
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "30 Rue Maple",
+   "latitude": 45.6241348,
+   "longitude": -74.594485
+  },
+  {
+   "chain": "metro",
+   "name": "Metro Plus",
+   "address": "2425 Boulevard Bastien",
+   "latitude": 46.8567244,
+   "longitude": -71.3396755
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.5796173,
+   "longitude": -73.2145229
+  },
+  {
+   "chain": "iga",
+   "name": "IGA supermarché",
+   "address": "825 Boulevard Yvon-l'Heureux Nord",
+   "latitude": 45.5780696,
+   "longitude": -73.2152702
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 46.037973,
+   "longitude": -73.699628
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.1102268,
+   "longitude": -72.6157976
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 47.6463858,
+   "longitude": -70.1524183
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 47.6433186,
+   "longitude": -70.1504874
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 48.5614311,
+   "longitude": -71.637935
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "2150 Boulevard Guillaume-Couture",
+   "latitude": 46.7536835,
+   "longitude": -71.2351522
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 48.5441738,
+   "longitude": -71.6504007
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart Supercentre",
+   "address": "Avenue du Pont sud",
+   "latitude": 48.523683,
+   "longitude": -71.649829
+  },
+  {
+   "chain": "provigo",
+   "name": "Provigo",
+   "address": "2300 Chemin Lucerne",
+   "latitude": 45.5066595,
+   "longitude": -73.6620412
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 46.0915936,
+   "longitude": -73.1798442
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "1625 Rue du Marais",
+   "latitude": 46.8163845,
+   "longitude": -71.2894901
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "11851 Boulevard de Pierrefonds",
+   "latitude": 45.5065226,
+   "longitude": -73.8226909
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "310 Avenue Dorval",
+   "latitude": 45.4442605,
+   "longitude": -73.7417136
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 46.8079401,
+   "longitude": -71.3690021
+  },
+  {
+   "chain": "provigo",
+   "name": "Provigo",
+   "address": "Rue des Oblats Nord",
+   "latitude": 47.3413882,
+   "longitude": -79.4362143
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 46.7624708,
+   "longitude": -71.2840133
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "7000 Avenue de la Plaza",
+   "latitude": 46.0163659,
+   "longitude": -73.1528873
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 46.0217792,
+   "longitude": -73.1044543
+  },
+  {
+   "chain": "iga",
+   "name": "Super Marché IGA Crevier",
+   "address": "655 de la Visitation",
+   "latitude": 46.0511279,
+   "longitude": -73.4692883
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "1220 Boulevard Louis-XIV",
+   "latitude": 46.8701173,
+   "longitude": -71.255007
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.9035193,
+   "longitude": -74.2431941
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "4885 Avenue Van Horne",
+   "latitude": 45.4933329,
+   "longitude": -73.6390601
+  },
+  {
+   "chain": "metro",
+   "name": "Métro Plus Saint-Augustin",
+   "address": "address not available",
+   "latitude": 46.7445075,
+   "longitude": -71.4543679
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "101 Boulevard des Hauts-Bois",
+   "latitude": 45.5718369,
+   "longitude": -73.3270057
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 48.8518217,
+   "longitude": -67.5089269
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "Rue Metcafe",
+   "latitude": 46.041772,
+   "longitude": -73.6995442
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "1451 Boulevard Talbot",
+   "latitude": 48.4030349,
+   "longitude": -71.0571407
+  },
+  {
+   "chain": "metro",
+   "name": "Metro Plus Dépatie",
+   "address": "1100 Boulevard de l'Avenir",
+   "latitude": 45.5626292,
+   "longitude": -73.7241098
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 48.4132865,
+   "longitude": -71.2237203
+  },
+  {
+   "chain": "provigo",
+   "name": "Provigo",
+   "address": "address not available",
+   "latitude": 45.464001,
+   "longitude": -73.6287559
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "130 Route Racette",
+   "latitude": 46.7403956,
+   "longitude": -71.4674351
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "860 Boulevard Charest Est",
+   "latitude": 46.8161875,
+   "longitude": -71.2177342
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "2450 Boulevard Laurier",
+   "latitude": 46.7748125,
+   "longitude": -71.2773517
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "10505 Boulevard Sainte-Anne",
+   "latitude": 47.0285426,
+   "longitude": -70.9156297
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "190 Rue Dubé",
+   "latitude": 46.8875882,
+   "longitude": -71.5045062
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.565655,
+   "longitude": -73.479743
+  },
+  {
+   "chain": "superc",
+   "name": "Super C - Laval, Concorde",
+   "address": "4400 Boulevard de la Concorde Est",
+   "latitude": 45.6021944,
+   "longitude": -73.6492297
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.5505418,
+   "longitude": -73.542856
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.5926664,
+   "longitude": -73.6661643
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.5740242,
+   "longitude": -73.6849733
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.5907154,
+   "longitude": -70.904916
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 46.7447473,
+   "longitude": -71.6902025
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "350 Rue Bouvier",
+   "latitude": 46.8411111,
+   "longitude": -71.2704822
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 46.8396978,
+   "longitude": -71.2775512
+  },
+  {
+   "chain": "metro",
+   "name": "Métro Plus Saint-David",
+   "address": "2830 Avenue Saint-David",
+   "latitude": 46.8657745,
+   "longitude": -71.2153938
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "address not available",
+   "latitude": 46.872382,
+   "longitude": -71.2047469
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 46.8915646,
+   "longitude": -71.2141567
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "981 Avenue Nordique",
+   "latitude": 46.890949,
+   "longitude": -71.1892192
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra",
+   "address": "969 Avenue Nordique",
+   "latitude": 46.8907914,
+   "longitude": -71.1911664
+  },
+  {
+   "chain": "metro",
+   "name": "Metro Plus Lévis",
+   "address": "address not available",
+   "latitude": 46.7954177,
+   "longitude": -71.1796561
+  },
+  {
+   "chain": "metro",
+   "name": "Metro Plus de la Montagne",
+   "address": "1230 Rue Notre-Dame Ouest",
+   "latitude": 45.4931153,
+   "longitude": -73.5644522
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.189024,
+   "longitude": -72.7542756
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "9105 Boulevard Taschereau",
+   "latitude": 45.4365772,
+   "longitude": -73.4729415
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Atwater",
+   "address": "1500 Rue Atwater",
+   "latitude": 45.489267,
+   "longitude": -73.586156
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "550 Fleur-de-Lys",
+   "latitude": 46.8227016,
+   "longitude": -71.2542457
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 46.7940264,
+   "longitude": -71.1759636
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.6630002,
+   "longitude": -73.8748931
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "1205 Boulevard René-Lévesque",
+   "latitude": 45.8946448,
+   "longitude": -72.5236189
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "565 Boulevard Saint-Joseph",
+   "latitude": 45.8923399,
+   "longitude": -72.5167848
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "1870 Boulevard Saint-Joseph",
+   "latitude": 45.8795998,
+   "longitude": -72.4874013
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "address not available",
+   "latitude": 50.2272017,
+   "longitude": -66.3943544
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 50.2253523,
+   "longitude": -66.3930726
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "900 Boulevard Grignon",
+   "latitude": 45.7930029,
+   "longitude": -74.0169298
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra",
+   "address": "address not available",
+   "latitude": 45.3406888,
+   "longitude": -73.2842254
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "707 Boulevard Charest Ouest",
+   "latitude": 46.8047405,
+   "longitude": -71.2418429
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.625787,
+   "longitude": -73.8518881
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "address not available",
+   "latitude": 45.6295703,
+   "longitude": -73.8218319
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Marché Lamoureux",
+   "address": "3765 Chemin d'Oka",
+   "latitude": 45.5140136,
+   "longitude": -73.9775126
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "10760 Avenue Millen",
+   "latitude": 45.5567151,
+   "longitude": -73.6682722
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra Marché Leblanc, Forté et fils",
+   "address": "860 Boulevard de l'Ange-Gardien Nord",
+   "latitude": 45.8409053,
+   "longitude": -73.4153188
+  },
+  {
+   "chain": "metro",
+   "name": "Metro Coop Fermont",
+   "address": "address not available",
+   "latitude": 52.7990333,
+   "longitude": -67.0868653
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.4282683,
+   "longitude": -73.6078831
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "90 Boulevard Morgan",
+   "latitude": 45.4176162,
+   "longitude": -73.9174553
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.593861,
+   "longitude": -73.5700751
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "address not available",
+   "latitude": 45.5925826,
+   "longitude": -73.5724913
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.5954474,
+   "longitude": -73.5739652
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 46.7814569,
+   "longitude": -71.3004119
+  },
+  {
+   "chain": "provigo",
+   "name": "Provigo",
+   "address": "address not available",
+   "latitude": 45.5911398,
+   "longitude": -73.4343048
+  },
+  {
+   "chain": "metro",
+   "name": "Metro Plus",
+   "address": "755 Boulevard René-Lévesque",
+   "latitude": 45.900743,
+   "longitude": -72.5152164
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 46.8680351,
+   "longitude": -71.2701354
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "1020 Boulevard Monseigneur-de-Laval",
+   "latitude": 47.445083,
+   "longitude": -70.5145201
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "6675 Boulevard Monk",
+   "latitude": 45.4520949,
+   "longitude": -73.5937735
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 48.3521614,
+   "longitude": -64.6717276
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "167 Rue de la Reine",
+   "latitude": 48.8285937,
+   "longitude": -64.4844333
+  },
+  {
+   "chain": "iga",
+   "name": "IGA MARCHÉ VERREAULT ET NORMANDEAU",
+   "address": "865 Rue Sainte-Catherine Est",
+   "latitude": 45.5162299,
+   "longitude": -73.5586136
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "339 Avenue Sainte-Brigitte",
+   "latitude": 46.9934241,
+   "longitude": -71.2022872
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "5114 Avenue Royale",
+   "latitude": 46.8937197,
+   "longitude": -71.1418527
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.673773,
+   "longitude": -73.4329001
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 46.6780548,
+   "longitude": -72.0459332
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 46.7086891,
+   "longitude": -71.2884981
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 48.4142458,
+   "longitude": -71.2511849
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 48.4129178,
+   "longitude": -71.2483819
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.4648445,
+   "longitude": -73.6550497
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart Supercentre",
+   "address": "address not available",
+   "latitude": 45.5745701,
+   "longitude": -73.5916152
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.6037087,
+   "longitude": -72.9786711
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.6371012,
+   "longitude": -72.9647154
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.6425424,
+   "longitude": -72.9668103
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "address not available",
+   "latitude": 45.52243,
+   "longitude": -73.4610819
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "Chemin de Chambly",
+   "latitude": 45.5212799,
+   "longitude": -73.458228
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 46.68111,
+   "longitude": -71.7307549
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "3425 Boulevard Chanoine-Moreau",
+   "latitude": 46.3544154,
+   "longitude": -72.5793173
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.4789756,
+   "longitude": -73.6026164
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "1305 Rue Sainte-Marguerite",
+   "latitude": 46.3428038,
+   "longitude": -72.5559432
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.6454637,
+   "longitude": -73.8183564
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "871 Rue Principale",
+   "latitude": 46.3111426,
+   "longitude": -74.2090755
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "870 Rue Principale",
+   "latitude": 46.309974,
+   "longitude": -74.2105107
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.6054228,
+   "longitude": -73.6510925
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.4894744,
+   "longitude": -73.4930946
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 46.0439097,
+   "longitude": -74.2647308
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "475 Route des Rivières",
+   "latitude": 46.7167866,
+   "longitude": -71.2970038
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "850 7e Avenue",
+   "latitude": 46.6135363,
+   "longitude": -72.696665
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "160 230 Ouest",
+   "latitude": 47.3598978,
+   "longitude": -70.0556572
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 48.2409124,
+   "longitude": -79.0313777
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.2615105,
+   "longitude": -74.1280524
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "1999 Boulevard Roland-Therrien",
+   "latitude": 45.5385633,
+   "longitude": -73.4735933
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.6046037,
+   "longitude": -73.5515273
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.3929866,
+   "longitude": -73.5179089
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "3700 Rue du Campanile",
+   "latitude": 46.7617609,
+   "longitude": -71.3335949
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 48.5651732,
+   "longitude": -71.6402059
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra Gladu",
+   "address": "400 Boulevard du Séminaire Nord",
+   "latitude": 45.3114914,
+   "longitude": -73.2667176
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "1324 Boulevard Talbot",
+   "latitude": 48.407096,
+   "longitude": -71.0572404
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "2765 Boulevard de la Pinière",
+   "latitude": 45.7169632,
+   "longitude": -73.6961874
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "820 Boulevard du Curé-Labelle",
+   "latitude": 45.6688607,
+   "longitude": -73.8714815
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 48.1758989,
+   "longitude": -65.8467814
+  },
+  {
+   "chain": "metro",
+   "name": "Metro Plus Fordham",
+   "address": "350 Rue Principale",
+   "latitude": 45.2536428,
+   "longitude": -74.2267014
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 48.4432471,
+   "longitude": -71.0784417
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "630 Boulevard Laflèche",
+   "latitude": 49.2004038,
+   "longitude": -68.2590843
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "1500 Rue de Bretagne",
+   "latitude": 49.2044771,
+   "longitude": -68.2539999
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.5756572,
+   "longitude": -73.8731802
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.1363769,
+   "longitude": -71.8041808
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "4615 Rue Foster",
+   "latitude": 45.3421916,
+   "longitude": -72.5166603
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "5800 Boulevard Cavendish",
+   "latitude": 45.476348,
+   "longitude": -73.6670658
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.3189516,
+   "longitude": -72.6485579
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "20 Boulevard Sir-Wilfrid-Laurier",
+   "latitude": 45.5486175,
+   "longitude": -73.2204744
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "345 Boulevard Sir-Wilfrid-Laurier",
+   "latitude": 45.5631899,
+   "longitude": -73.1895389
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.9533593,
+   "longitude": -74.1379706
+  },
+  {
+   "chain": "metro",
+   "name": "Metro Plus Sainte-Adèle",
+   "address": "address not available",
+   "latitude": 45.9477114,
+   "longitude": -74.1262918
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart Supercentre",
+   "address": "address not available",
+   "latitude": 46.0431885,
+   "longitude": -74.2743006
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 46.0424439,
+   "longitude": -74.2707499
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 46.046832,
+   "longitude": -74.2778245
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Alimentation St-Onge inc",
+   "address": "address not available",
+   "latitude": 45.8739291,
+   "longitude": -74.0046737
+  },
+  {
+   "chain": "provigo",
+   "name": "provigo",
+   "address": "7000 Route 125",
+   "latitude": 46.0665481,
+   "longitude": -73.8802406
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "2500 Rue de l'Église",
+   "latitude": 46.0296007,
+   "longitude": -74.2066487
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.9660442,
+   "longitude": -73.7114359
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "111 Boulevard Gérard-D.-Levesque Ouest",
+   "latitude": 48.0277576,
+   "longitude": -65.2601036
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "2660 Route 112",
+   "latitude": 45.4155313,
+   "longitude": -73.0154387
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra",
+   "address": "address not available",
+   "latitude": 45.8984826,
+   "longitude": -74.1458713
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 48.1625497,
+   "longitude": -65.8581734
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Coop de Sainte-Foy (Quartier QB)",
+   "address": "2561 Chemin des Quatre-Bourgeois",
+   "latitude": 46.7805344,
+   "longitude": -71.2896723
+  },
+  {
+   "chain": "superc",
+   "name": "Super C - Saint-Canut",
+   "address": "13910 Rue Saint-Simon",
+   "latitude": 45.7037671,
+   "longitude": -74.0970217
+  },
+  {
+   "chain": "metro",
+   "name": "Marché Metro Bigras",
+   "address": "2008 Rue Gauthier",
+   "latitude": 45.5312825,
+   "longitude": -73.5656048
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.7954925,
+   "longitude": -74.0068704
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "500 Boulevard Des Laurentides",
+   "latitude": 45.7630023,
+   "longitude": -73.9950884
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "8200 Boulevard Pie-IX",
+   "latitude": 45.5719669,
+   "longitude": -73.6046177
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "450 Boulevard Don-Quichotte",
+   "latitude": 45.3827041,
+   "longitude": -73.9546444
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.5399125,
+   "longitude": -73.9260167
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.6663406,
+   "longitude": -73.7823014
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "1869 Chemin Sainte-Angélique",
+   "latitude": 45.400819,
+   "longitude": -74.1378789
+  },
+  {
+   "chain": "provigo",
+   "name": "Provigo",
+   "address": "address not available",
+   "latitude": 49.2130231,
+   "longitude": -68.1869037
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "3399 Rue Queen",
+   "latitude": 46.0364912,
+   "longitude": -73.7000143
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 46.3754112,
+   "longitude": -75.9837432
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 46.3900359,
+   "longitude": -75.9809577
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 46.7019963,
+   "longitude": -75.4530121
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "1395 Rue l'Annonciation Sud",
+   "latitude": 46.4006708,
+   "longitude": -74.8669029
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.1200998,
+   "longitude": -72.9904615
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Marché Laplante",
+   "address": "435 9e Avenue",
+   "latitude": 45.3120667,
+   "longitude": -73.2308587
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "370 Rue Saint-Jacques",
+   "latitude": 45.1883203,
+   "longitude": -73.4053827
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.2554786,
+   "longitude": -73.7955704
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.7563725,
+   "longitude": -73.7118537
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.6575249,
+   "longitude": -72.1410269
+  },
+  {
+   "chain": "provigo",
+   "name": "Provigo",
+   "address": "address not available",
+   "latitude": 45.5766149,
+   "longitude": -71.9949471
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 46.0364223,
+   "longitude": -73.4173837
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "8 Rue Saint-Jacques",
+   "latitude": 45.9453062,
+   "longitude": -73.5659972
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 46.1340691,
+   "longitude": -73.5154268
+  },
+  {
+   "chain": "metro",
+   "name": "Metro Plus Marquis - L'Assomption",
+   "address": "790 Montée de Saint-Sulpice",
+   "latitude": 45.8366658,
+   "longitude": -73.4113858
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "841 Route Louis-Cyr",
+   "latitude": 46.2227241,
+   "longitude": -73.5226329
+  },
+  {
+   "chain": "provigo",
+   "name": "Maxi",
+   "address": "515 Boulevard Lacombe",
+   "latitude": 45.7558021,
+   "longitude": -73.4662353
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.7075384,
+   "longitude": -73.6246282
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra Mascouche",
+   "address": "65 Montée Masson",
+   "latitude": 45.7221401,
+   "longitude": -73.6192357
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart Supercentre",
+   "address": "155 Montée Masson",
+   "latitude": 45.7238932,
+   "longitude": -73.6121584
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.828196,
+   "longitude": -73.7582714
+  },
+  {
+   "chain": "metro",
+   "name": "Metro Plus Mascouche",
+   "address": "875 Montée Masson",
+   "latitude": 45.7433644,
+   "longitude": -73.608034
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 46.3351654,
+   "longitude": -73.4836019
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 46.1669315,
+   "longitude": -73.4406114
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "110 Rue Brassard",
+   "latitude": 46.6711284,
+   "longitude": -73.9138233
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.5765875,
+   "longitude": -73.8129042
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Famille Girard",
+   "address": "3451 Montée Gagnon",
+   "latitude": 45.6963403,
+   "longitude": -73.8062326
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 46.3314566,
+   "longitude": -72.5957005
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.4131437,
+   "longitude": -71.6287148
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.4750006,
+   "longitude": -71.6677813
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.5728758,
+   "longitude": -70.8765393
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 48.1217218,
+   "longitude": -69.1647109
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra",
+   "address": "1910 Boulevard Saint-Joseph",
+   "latitude": 45.8779465,
+   "longitude": -72.4863314
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.3934973,
+   "longitude": -72.70391
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.597393,
+   "longitude": -75.244342
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "90 Rue Principale",
+   "latitude": 45.7236123,
+   "longitude": -75.0533578
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.8874562,
+   "longitude": -75.0635223
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.2547495,
+   "longitude": -74.1335021
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 46.2563245,
+   "longitude": -72.9538963
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 46.2570724,
+   "longitude": -72.9476796
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 46.2562251,
+   "longitude": -72.9267124
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.7127289,
+   "longitude": -73.5098285
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart Lachenaie",
+   "address": "1001 Rue des Migrateurs",
+   "latitude": 45.7192068,
+   "longitude": -73.5018295
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.767304,
+   "longitude": -73.7275538
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.5155659,
+   "longitude": -73.6954182
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.7743154,
+   "longitude": -73.3523747
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.677122,
+   "longitude": -73.4351832
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.3868783,
+   "longitude": -73.5472794
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra Mercier Famille Reid-Boursier",
+   "address": "631 Boulevard Saint-Jean-Baptiste",
+   "latitude": 45.3217879,
+   "longitude": -73.7398004
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra",
+   "address": "address not available",
+   "latitude": 45.2572488,
+   "longitude": -73.6084481
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.2603121,
+   "longitude": -73.6084341
+  },
+  {
+   "chain": "iga",
+   "name": "IGA extra",
+   "address": "address not available",
+   "latitude": 45.5245078,
+   "longitude": -73.3398859
+  },
+  {
+   "chain": "provigo",
+   "name": "Provigo",
+   "address": "1402 Rue Roberval",
+   "latitude": 45.5277715,
+   "longitude": -73.3447845
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.5266744,
+   "longitude": -73.3041399
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.3054468,
+   "longitude": -73.8614475
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 46.551377,
+   "longitude": -75.4862595
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 46.5494792,
+   "longitude": -75.488877
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 46.2899973,
+   "longitude": -73.3806717
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "300 Rue Saint-Laurent",
+   "latitude": 46.3704992,
+   "longitude": -72.5221607
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.7483129,
+   "longitude": -73.6070774
+  },
+  {
+   "chain": "walmart",
+   "name": "Supercentre Walmart Repentigny",
+   "address": "100 Boulevard Brien",
+   "latitude": 45.7440694,
+   "longitude": -73.4570689
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "address not available",
+   "latitude": 48.0948385,
+   "longitude": -77.8387343
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 48.4189312,
+   "longitude": -71.8727512
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 48.3362708,
+   "longitude": -70.8975303
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 46.7738601,
+   "longitude": -71.1962123
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 46.5544895,
+   "longitude": -72.1111491
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "185 Rue Principale",
+   "latitude": 46.5683485,
+   "longitude": -72.210043
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.6534038,
+   "longitude": -73.5093758
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.6552596,
+   "longitude": -73.5116643
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "547 Rue Saint-Louis",
+   "latitude": 47.4398747,
+   "longitude": -72.7831712
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "450 Rue Meigs",
+   "latitude": 45.2842868,
+   "longitude": -72.9792019
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Marché Gagnon",
+   "address": "address not available",
+   "latitude": 45.9121218,
+   "longitude": -71.3624556
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "460 Rue Saint-Patrice Ouest",
+   "latitude": 45.2672667,
+   "longitude": -72.1542605
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra La Seigneurie Blainville",
+   "address": "9 Boulevard de la Seigneurie Est",
+   "latitude": 45.6684729,
+   "longitude": -73.8676109
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra - Marché du Faubourg Greenfield Park",
+   "address": "300 Avenue Auguste",
+   "latitude": 45.4860055,
+   "longitude": -73.4645339
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "3121 Avenue de Granby",
+   "latitude": 45.5808251,
+   "longitude": -73.5412347
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "address not available",
+   "latitude": 46.8245334,
+   "longitude": -71.253026
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.7480282,
+   "longitude": -73.8268156
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "Rue Azilia",
+   "latitude": 46.980922,
+   "longitude": -70.5705383
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "Boulevard Taché Ouest",
+   "latitude": 46.9794202,
+   "longitude": -70.5675999
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.4913448,
+   "longitude": -73.4784808
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 46.0704923,
+   "longitude": -72.8108216
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra Famille Duchemin Saint-Laurent",
+   "address": "5600 Boulevard Henri-Bourassa Ouest",
+   "latitude": 45.5175759,
+   "longitude": -73.7150229
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart Supercentre",
+   "address": "address not available",
+   "latitude": 45.4918948,
+   "longitude": -73.6528402
+  },
+  {
+   "chain": "iga",
+   "name": "IGA extra",
+   "address": "address not available",
+   "latitude": 45.3230665,
+   "longitude": -72.6454028
+  },
+  {
+   "chain": "provigo",
+   "name": "Provigo",
+   "address": "address not available",
+   "latitude": 45.5156897,
+   "longitude": -73.6834133
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 46.0552232,
+   "longitude": -71.9421833
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart Supercentre",
+   "address": "address not available",
+   "latitude": 45.3312584,
+   "longitude": -73.295718
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.3316141,
+   "longitude": -73.2932774
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.329658,
+   "longitude": -73.2795434
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.6335297,
+   "longitude": -73.9847133
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.8401132,
+   "longitude": -74.0601014
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "9600 Rue Henri-Piché",
+   "latitude": 45.7032585,
+   "longitude": -74.0898758
+  },
+  {
+   "chain": "provigo",
+   "name": "Provigo",
+   "address": "1275 Avenue des Canadiens-de-Montréal",
+   "latitude": 45.4965189,
+   "longitude": -73.5703327
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.5197269,
+   "longitude": -73.6742745
+  },
+  {
+   "chain": "provigo",
+   "name": "Provigo",
+   "address": "5595 Avenue de Monkland",
+   "latitude": 45.4759935,
+   "longitude": -73.6229065
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "1233 Boulevard De Périgny",
+   "latitude": 45.4474641,
+   "longitude": -73.2889548
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart Supercentre",
+   "address": "Rue Simonds Nord",
+   "latitude": 45.4169039,
+   "longitude": -72.7512141
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "Rue Principale",
+   "latitude": 45.3982747,
+   "longitude": -72.7206398
+  },
+  {
+   "chain": "metro",
+   "name": "Metro Plus Riendeau St-Hilaire",
+   "address": "345 Rue Honorius Charbonneau",
+   "latitude": 45.5635139,
+   "longitude": -73.188434
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 48.523548,
+   "longitude": -72.2347704
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 48.5170404,
+   "longitude": -72.2240932
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 48.8830887,
+   "longitude": -72.2311226
+  },
+  {
+   "chain": "provigo",
+   "name": "Provigo",
+   "address": "address not available",
+   "latitude": 48.8913311,
+   "longitude": -72.2018941
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 48.8941299,
+   "longitude": -72.2060853
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "1130 Rue Saint-Cyrille",
+   "latitude": 48.8373175,
+   "longitude": -72.5305269
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "Rue Saint-Jacques",
+   "latitude": 45.3979743,
+   "longitude": -72.7341283
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.4936103,
+   "longitude": -73.5013272
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "1490 Avenue du Mont-Royal Est",
+   "latitude": 45.5311594,
+   "longitude": -73.5760149
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.0724284,
+   "longitude": -73.357342
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 47.6907278,
+   "longitude": -70.2245848
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.575571,
+   "longitude": -73.8768406
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "484 Rue Main",
+   "latitude": 45.4594654,
+   "longitude": -74.1424432
+  },
+  {
+   "chain": "provigo",
+   "name": "Provigo",
+   "address": "address not available",
+   "latitude": 46.061462,
+   "longitude": -71.927288
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra Raymond Martin Inc.",
+   "address": "address not available",
+   "latitude": 46.0608328,
+   "longitude": -71.9698374
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra",
+   "address": "4565 Boulevard Saint-Joseph",
+   "latitude": 45.8372455,
+   "longitude": -72.4344785
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 46.169911,
+   "longitude": -71.8701617
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.5575876,
+   "longitude": -73.6986462
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 47.2124516,
+   "longitude": -70.2663041
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 46.6007317,
+   "longitude": -70.8601998
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 46.4037731,
+   "longitude": -70.5263899
+  },
+  {
+   "chain": "provigo",
+   "name": "Provigo",
+   "address": "address not available",
+   "latitude": 45.3069753,
+   "longitude": -73.26689
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 47.4426066,
+   "longitude": -70.5096566
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 46.6132236,
+   "longitude": -71.5147913
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 46.883253,
+   "longitude": -71.8323186
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Marché Aliguy",
+   "address": "201 Rue de la Falaise",
+   "latitude": 46.7342337,
+   "longitude": -79.0644995
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 48.1454969,
+   "longitude": -78.1257659
+  },
+  {
+   "chain": "metro",
+   "name": "Metro Plus",
+   "address": "address not available",
+   "latitude": 45.7615797,
+   "longitude": -73.9902337
+  },
+  {
+   "chain": "provigo",
+   "name": "Provigo",
+   "address": "address not available",
+   "latitude": 48.0956653,
+   "longitude": -77.8239842
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 50.2207338,
+   "longitude": -66.3841368
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "649 Boulevard Laure",
+   "latitude": 50.2154636,
+   "longitude": -66.3804004
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "address not available",
+   "latitude": 45.6054827,
+   "longitude": -73.6128256
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.6063748,
+   "longitude": -73.6116456
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 48.806679,
+   "longitude": -79.1973576
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 48.8115608,
+   "longitude": -79.1986627
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 46.887427,
+   "longitude": -71.1706433
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "1935 Rue Sherbrooke",
+   "latitude": 45.2819831,
+   "longitude": -72.1291319
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 46.2167692,
+   "longitude": -71.7661418
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Alimentation J.P.J Martin",
+   "address": "11130 Rue Meighen",
+   "latitude": 45.5117653,
+   "longitude": -73.8157301
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 48.4676962,
+   "longitude": -68.5133315
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "461 Chemin de la Grande-Ligne",
+   "latitude": 45.4789163,
+   "longitude": -74.2879815
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 47.5244735,
+   "longitude": -69.806514
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 48.0953292,
+   "longitude": -77.8255296
+  },
+  {
+   "chain": "iga",
+   "name": "Coop IGA",
+   "address": "address not available",
+   "latitude": 48.0490722,
+   "longitude": -65.4829409
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.8908429,
+   "longitude": -74.1503233
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "6600 Rue Saint-Jacques",
+   "latitude": 45.4599231,
+   "longitude": -73.624347
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "6900 Rue Saint-Jacques",
+   "latitude": 45.4568659,
+   "longitude": -73.6286963
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "50 Avenue du Mont-Royal Ouest",
+   "latitude": 45.5190602,
+   "longitude": -73.5870946
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.5627332,
+   "longitude": -73.7267072
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "4500 Rue Wellington",
+   "latitude": 45.4590386,
+   "longitude": -73.5672051
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.5697934,
+   "longitude": -73.8211029
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.5880372,
+   "longitude": -73.7871907
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Marché de l'Île-des- Sœurs",
+   "address": "30 Place du Commerce",
+   "latitude": 45.4681712,
+   "longitude": -73.540089
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "address not available",
+   "latitude": 45.4615556,
+   "longitude": -73.8215384
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 47.418166,
+   "longitude": -72.7838398
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "address not available",
+   "latitude": 45.6113421,
+   "longitude": -73.6973088
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.6877071,
+   "longitude": -73.7800653
+  },
+  {
+   "chain": "iga",
+   "name": "Iga Extra",
+   "address": "address not available",
+   "latitude": 46.0348198,
+   "longitude": -73.4354744
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "Boulevard des Bois-Francs Sud",
+   "latitude": 46.0505274,
+   "longitude": -71.9354874
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 46.1174226,
+   "longitude": -74.5739641
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra",
+   "address": "412 Route 117",
+   "latitude": 46.1172721,
+   "longitude": -74.5726252
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 46.1178039,
+   "longitude": -74.5709027
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "1011 Rue de Saint-Jovite",
+   "latitude": 46.1181502,
+   "longitude": -74.5965567
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.3913182,
+   "longitude": -73.5820374
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.3924562,
+   "longitude": -73.5882019
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Saint-Anselme",
+   "address": "address not available",
+   "latitude": 46.6368975,
+   "longitude": -70.9815246
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.721107,
+   "longitude": -73.494916
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.6228434,
+   "longitude": -73.849282
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "17000 route Transcanadienne",
+   "latitude": 45.4505416,
+   "longitude": -73.8588791
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.7093818,
+   "longitude": -73.6499958
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.4375029,
+   "longitude": -73.6856257
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.4392656,
+   "longitude": -73.6913714
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "14875 boul. de Pierrefonds",
+   "latitude": 45.4848289,
+   "longitude": -73.8609886
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "4849 Boulevard Saint-Jean",
+   "latitude": 45.4905164,
+   "longitude": -73.85024
+  },
+  {
+   "chain": "metro",
+   "name": "Metro Plus Marché Laval-Ouest",
+   "address": "6155 Boulevard Arthur-Sauvé",
+   "latitude": 45.5483683,
+   "longitude": -73.8644817
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 46.1111036,
+   "longitude": -70.6530244
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "960 Chemin Herron",
+   "latitude": 45.4463646,
+   "longitude": -73.7460212
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "501 Avenue Saint-Charles",
+   "latitude": 45.4048296,
+   "longitude": -74.0310346
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "3050 Boulevard de la Gare",
+   "latitude": 45.3955795,
+   "longitude": -74.0573843
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra",
+   "address": "249 Boulevard Harwood",
+   "latitude": 45.382736,
+   "longitude": -74.0151461
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart Saint-Eustache",
+   "address": "764 Boulevard Arthur-Sauvé",
+   "latitude": 45.5785522,
+   "longitude": -73.9208664
+  },
+  {
+   "chain": "metro",
+   "name": "Metro Plus",
+   "address": "753 Boulevard Arthur-Sauvé",
+   "latitude": 45.5793705,
+   "longitude": -73.9181991
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra",
+   "address": "1005 Boulevard du Grand Heron",
+   "latitude": 45.7609631,
+   "longitude": -74.0152896
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "1030 Boulevard du Grand Heron",
+   "latitude": 45.7616374,
+   "longitude": -74.0178818
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "7401 boulevard Newman",
+   "latitude": 45.4420968,
+   "longitude": -73.6228267
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "6333 Rue Beaubien Est",
+   "latitude": 45.5849797,
+   "longitude": -73.563039
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.5024036,
+   "longitude": -73.5146002
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "3964 Rue Notre-Dame Ouest",
+   "latitude": 45.4776723,
+   "longitude": -73.5831614
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "5144 Rue Bannantyne",
+   "latitude": 45.4553257,
+   "longitude": -73.5760819
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "1155 Rue Jarry Est",
+   "latitude": 45.5489022,
+   "longitude": -73.6248925
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "6645 Avenue Somerled",
+   "latitude": 45.4662842,
+   "longitude": -73.63974
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "1745 Rue Fleury Est",
+   "latitude": 45.5664045,
+   "longitude": -73.6545899
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.6679084,
+   "longitude": -73.5765251
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.4715854,
+   "longitude": -73.562314
+  },
+  {
+   "chain": "provigo",
+   "name": "Provigo",
+   "address": "address not available",
+   "latitude": 45.7669193,
+   "longitude": -73.8140272
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.7273947,
+   "longitude": -73.5109664
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "1100 Autoroute Chomedey",
+   "latitude": 45.5314529,
+   "longitude": -73.7895528
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart Supercenter",
+   "address": "700 Autoroute Chomedey",
+   "latitude": 45.5263346,
+   "longitude": -73.7845248
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart Supercentre",
+   "address": "address not available",
+   "latitude": 46.7698361,
+   "longitude": -71.2865121
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "2369 Chemin de Chambly",
+   "latitude": 45.4586953,
+   "longitude": -73.3123938
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "253 Boulevard De Périgny",
+   "latitude": 45.4461664,
+   "longitude": -73.2850834
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.4053597,
+   "longitude": -73.4621442
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "address not available",
+   "latitude": 45.893596,
+   "longitude": -72.5221683
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.8961142,
+   "longitude": -72.5218673
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart Supercentre",
+   "address": "1205 Boulevard René-Lévesque",
+   "latitude": 45.8946,
+   "longitude": -72.5236667
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "675 Rue de la Montagne",
+   "latitude": 45.4892674,
+   "longitude": -72.303587
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart Blainville",
+   "address": "1333 Boulevard Michèle-Bohec",
+   "latitude": 45.678098,
+   "longitude": -73.9123728
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Bilodeau",
+   "address": "760 10e Avenue",
+   "latitude": 48.3899619,
+   "longitude": -77.2453791
+  },
+  {
+   "chain": "metro",
+   "name": "Metro Plus",
+   "address": "2070 Boulevard Lemire",
+   "latitude": 45.8644712,
+   "longitude": -72.4970348
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart Lévis",
+   "address": "1200 Boulevard Alphonse-Desjardins",
+   "latitude": 46.7959914,
+   "longitude": -71.1725033
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart Supercentre",
+   "address": "address not available",
+   "latitude": 45.3430777,
+   "longitude": -73.7623756
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.0924877,
+   "longitude": -74.1866966
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "address not available",
+   "latitude": 45.3901782,
+   "longitude": -73.5860502
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.3875923,
+   "longitude": -73.5724998
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra",
+   "address": "110 Boulevard Don-Quichotte",
+   "latitude": 45.3868481,
+   "longitude": -73.961402
+  },
+  {
+   "chain": "metro",
+   "name": "Metro Plus Marché Valleyfield",
+   "address": "398 Chemin Larocque",
+   "latitude": 45.2417373,
+   "longitude": -74.1274929
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi Cardinal",
+   "address": "92 Boulevard Cardinal-Léger",
+   "latitude": 45.3840477,
+   "longitude": -73.9915232
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "107 Boulevard Cardinal-Léger",
+   "latitude": 45.3828232,
+   "longitude": -73.9939521
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.3578105,
+   "longitude": -73.7150074
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Express",
+   "address": "address not available",
+   "latitude": 45.3605155,
+   "longitude": -73.7307327
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.3726357,
+   "longitude": -73.5114344
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "address not available",
+   "latitude": 45.3695876,
+   "longitude": -73.5137662
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.4002262,
+   "longitude": -73.5741185
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.5233758,
+   "longitude": -73.3032254
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.4615683,
+   "longitude": -73.8655887
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 48.4638764,
+   "longitude": -67.4251127
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 48.4647621,
+   "longitude": -67.4239755
+  },
+  {
+   "chain": "metro",
+   "name": "Metro Plus",
+   "address": "address not available",
+   "latitude": 45.579087,
+   "longitude": -73.3453819
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra -Marché du Faubourg Ste-Julie",
+   "address": "2055 Rue Principale",
+   "latitude": 45.5883235,
+   "longitude": -73.3477739
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.5840646,
+   "longitude": -73.324319
+  },
+  {
+   "chain": "metro",
+   "name": "Metro Plus",
+   "address": "2380 Boulevard Sainte-Sophie",
+   "latitude": 45.819331,
+   "longitude": -73.9017588
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "3000 Boulevard de la Gare",
+   "latitude": 45.3932263,
+   "longitude": -74.0554425
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "444 Boulevard Curé-Labelle",
+   "latitude": 45.5782614,
+   "longitude": -73.7866946
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.5269681,
+   "longitude": -73.8122381
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.5633653,
+   "longitude": -73.2083667
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "860 Avenue Gabriel-Brissette",
+   "latitude": 46.0872822,
+   "longitude": -73.197417
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "8305 Avenue Papineau",
+   "latitude": 45.5557724,
+   "longitude": -73.6213008
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "7605 Boulevard Maurice-Duplessis",
+   "latitude": 45.6274108,
+   "longitude": -73.5979569
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra Marché Emily Philip Desmarais",
+   "address": "4945 Rue des Patriotes",
+   "latitude": 45.8511181,
+   "longitude": -73.2273493
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "8585 Boulevard Lacroix",
+   "latitude": 46.1329594,
+   "longitude": -70.6981938
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "6000 boulevard Henri-Bourassa Est",
+   "latitude": 45.6066892,
+   "longitude": -73.6168303
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.6160426,
+   "longitude": -75.0265468
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra",
+   "address": "address not available",
+   "latitude": 45.5296785,
+   "longitude": -73.6465972
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra Vaudreuil-Dorion",
+   "address": "39 Boulevard de la Cité-des-Jeunes",
+   "latitude": 45.4114712,
+   "longitude": -74.030081
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 47.4471869,
+   "longitude": -70.517844
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "5201 Chemin Queen Mary",
+   "latitude": 45.4846811,
+   "longitude": -73.62868
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "3950 Rue King Ouest",
+   "latitude": 45.38798,
+   "longitude": -71.9577646
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.2139071,
+   "longitude": -72.527345
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "3283 Boulevard Royal",
+   "latitude": 46.5634099,
+   "longitude": -72.7383787
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Barcelo Molson",
+   "address": "5290 Rue Molson",
+   "latitude": 45.5436803,
+   "longitude": -73.5764757
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "4520 Boulevard des Récollets",
+   "latitude": 46.3248579,
+   "longitude": -72.565733
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "26 Boulevard Des Îles",
+   "latitude": 50.0225169,
+   "longitude": -66.891705
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 49.1275052,
+   "longitude": -66.4845423
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra",
+   "address": "585 Chemin Vanier",
+   "latitude": 45.420286,
+   "longitude": -75.8087095
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 47.4038969,
+   "longitude": -61.8029343
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Coop L'Éveil",
+   "address": "address not available",
+   "latitude": 47.4072839,
+   "longitude": -61.8920642
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "1010 Boulevard Laure",
+   "latitude": 50.2284433,
+   "longitude": -66.3891704
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 48.1019577,
+   "longitude": -66.1165351
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "551 Avenue du Phare Est",
+   "latitude": 48.8515199,
+   "longitude": -67.5115103
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "150 Rue Piuze",
+   "latitude": 48.8436696,
+   "longitude": -67.5562273
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 48.1232814,
+   "longitude": -69.1770173
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "2315 Boulevard Louis-Fréchette",
+   "latitude": 46.2423636,
+   "longitude": -72.5969502
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "2000 Boulevard Louis-Fréchette",
+   "latitude": 46.2406274,
+   "longitude": -72.5986257
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "885 3e Rue",
+   "latitude": 49.9136044,
+   "longitude": -74.3847286
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Coop Unité Lavernière",
+   "address": "1069 Chemin du Gros Cap",
+   "latitude": 47.369959,
+   "longitude": -61.8997072
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "5150 Chemin de la Côte-des-Neiges",
+   "latitude": 45.4949641,
+   "longitude": -73.6199557
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "3130 Rue Laval",
+   "latitude": 45.5944838,
+   "longitude": -70.9100571
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra",
+   "address": "address not available",
+   "latitude": 45.2739711,
+   "longitude": -72.1316641
+  },
+  {
+   "chain": "provigo",
+   "name": "Provigo",
+   "address": "1350 Rue Sherbrooke",
+   "latitude": 45.2734186,
+   "longitude": -72.1332988
+  },
+  {
+   "chain": "provigo",
+   "name": "Provigo",
+   "address": "501 Patry",
+   "latitude": 47.5305378,
+   "longitude": -69.8110602
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra Marché Saint-Janvier",
+   "address": "13380 Boulevard du Curé-Labelle",
+   "latitude": 45.6985873,
+   "longitude": -73.9211094
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "411 Boulevard Poliquin",
+   "latitude": 46.0261544,
+   "longitude": -73.0974102
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "2655 Chemin de Chambly",
+   "latitude": 45.5246668,
+   "longitude": -73.4670018
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 48.1748662,
+   "longitude": -65.9808404
+  },
+  {
+   "chain": "provigo",
+   "name": "Provigo",
+   "address": "282 Rue Ouellette",
+   "latitude": 45.4358225,
+   "longitude": -73.1672816
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "140 Rue Ouellette",
+   "latitude": 45.437704,
+   "longitude": -73.1727803
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "5501 Chemin de la Côte-Saint-Luc",
+   "latitude": 45.4790999,
+   "longitude": -73.6260641
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "630 Boulevard Renault",
+   "latitude": 46.2073149,
+   "longitude": -70.7734292
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.5686952,
+   "longitude": -73.5517029
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.5942426,
+   "longitude": -73.5244215
+  },
+  {
+   "chain": "metro",
+   "name": "Metro Plus",
+   "address": "1260 Boulevard Curé-Labelle",
+   "latitude": 45.6849546,
+   "longitude": -73.8966036
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "53 Place Quévillon",
+   "latitude": 49.0524988,
+   "longitude": -76.9784855
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "2875 Avenue Van Horne",
+   "latitude": 45.5083568,
+   "longitude": -73.6257929
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "254 Boulevard de l'Hôtel-de-Ville",
+   "latitude": 47.8252766,
+   "longitude": -69.5543179
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.5934208,
+   "longitude": -73.7857408
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "Rue Mullins",
+   "latitude": 45.4767986,
+   "longitude": -73.5672305
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "951 Rue du Marché-Central",
+   "latitude": 45.534517,
+   "longitude": -73.6478948
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 46.8167322,
+   "longitude": -71.1456714
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.5943531,
+   "longitude": -73.5116032
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "6304 Rue Saint-Hubert",
+   "latitude": 45.5352186,
+   "longitude": -73.6013722
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "2260 Chemin Gascon",
+   "latitude": 45.7221583,
+   "longitude": -73.6636151
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "2120 Chemin Gascon",
+   "latitude": 45.7211204,
+   "longitude": -73.6620095
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.8699483,
+   "longitude": -74.0722186
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "10455 Boulevard Saint-Laurent",
+   "latitude": 45.5492386,
+   "longitude": -73.6667201
+  },
+  {
+   "chain": "provigo",
+   "name": "Maxi",
+   "address": "2323 Boulevard Henri-Bourassa Est",
+   "latitude": 45.5761114,
+   "longitude": -73.6553235
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "8935 Avenue André-Grasset",
+   "latitude": 45.5581671,
+   "longitude": -73.6364978
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra",
+   "address": "8130 Boulevard Champlain",
+   "latitude": 45.4256592,
+   "longitude": -73.6119421
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 46.0936344,
+   "longitude": -76.0520227
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra Sainte-Dorothée",
+   "address": "550 Autoroute Chomedey",
+   "latitude": 45.5254053,
+   "longitude": -73.7833467
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.4974448,
+   "longitude": -73.5583961
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "450 Boulevard Richelieu",
+   "latitude": 45.4443012,
+   "longitude": -73.2480389
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.30425,
+   "longitude": -73.8636776
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.3074742,
+   "longitude": -73.8588092
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.1340688,
+   "longitude": -71.8022483
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 46.8156299,
+   "longitude": -71.1722903
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.7576747,
+   "longitude": -74.0215117
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.6025491,
+   "longitude": -73.7287408
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "2090 Boulevard des Laurentides",
+   "latitude": 45.6066829,
+   "longitude": -73.7344652
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "5000 Boulevard des Laurentides",
+   "latitude": 45.6197691,
+   "longitude": -73.7457887
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.6650331,
+   "longitude": -73.7621386
+  },
+  {
+   "chain": "provigo",
+   "name": "Provigo Lacoursière Longueuil",
+   "address": "1150 Rue King-George",
+   "latitude": 45.5390808,
+   "longitude": -73.4677763
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.7545267,
+   "longitude": -73.7085374
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "7900 Boulevard Cousineau",
+   "latitude": 45.4813651,
+   "longitude": -73.3864626
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.493714,
+   "longitude": -73.4052774
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "5910 Boulevard Cousineau",
+   "latitude": 45.4969428,
+   "longitude": -73.4104642
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.5895641,
+   "longitude": -73.5690758
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.669043,
+   "longitude": -73.9247872
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart Supercenter",
+   "address": "6797 Boulevard Newman",
+   "latitude": 45.4518578,
+   "longitude": -73.6102624
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "5647 Avenue du Parc",
+   "latitude": 45.5230709,
+   "longitude": -73.6037699
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "3725 Boulevard des Forges",
+   "latitude": 46.3536944,
+   "longitude": -72.5831625
+  },
+  {
+   "chain": "metro",
+   "name": "Metro Plus Plouffe Bourque",
+   "address": "4857 Boulevard Bourque",
+   "latitude": 45.3733454,
+   "longitude": -71.989176
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "101 Boulevard Sainte-Anne",
+   "latitude": 47.0268458,
+   "longitude": -70.9156101
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra - Veilleux et Filles",
+   "address": "53 Route du Président-Kennedy",
+   "latitude": 46.7950232,
+   "longitude": -71.175023
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Des Chenaux",
+   "address": "6600 Rue des Alpes",
+   "latitude": 46.3549219,
+   "longitude": -72.6183695
+  },
+  {
+   "chain": "metro",
+   "name": "Metro Plus - Marché d'alimentation Val-Bélair",
+   "address": "1370 Boulevard Pie-XI Nord",
+   "latitude": 46.8632671,
+   "longitude": -71.4298555
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "1095 Rue Saint-Isidore",
+   "latitude": 45.8661009,
+   "longitude": -73.7557884
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra Saint-Hippolyte",
+   "address": "560 Chemin des Hauteurs",
+   "latitude": 45.8537979,
+   "longitude": -74.0189866
+  },
+  {
+   "chain": "iga",
+   "name": "IGA - Alimentation Raymond Rousseau",
+   "address": "1580 Chemin Saint-Louis",
+   "latitude": 46.7867134,
+   "longitude": -71.2473464
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "2035 Rue Atateken",
+   "latitude": 45.5206303,
+   "longitude": -73.5634705
+  },
+  {
+   "chain": "superc",
+   "name": "Super C - Saint-Jean-Chrysostome",
+   "address": "820 Avenue Taniata",
+   "latitude": 46.7292838,
+   "longitude": -71.2064814
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "6825 Chemin de la Côte-des-Neiges",
+   "latitude": 45.504773,
+   "longitude": -73.6377577
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra Valleyfield",
+   "address": "1366 Boulevard Monseigneur-Langlois",
+   "latitude": 45.2689743,
+   "longitude": -74.1312531
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "3820 Boulevard de la Côte-Vertu",
+   "latitude": 45.4920038,
+   "longitude": -73.7077146
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "891 Rue Jacques-Bédard",
+   "latitude": 46.9099017,
+   "longitude": -71.3507603
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra Les Saules",
+   "address": "5005 Boulevard de l'Ormière",
+   "latitude": 46.8179334,
+   "longitude": -71.3325268
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 46.0454737,
+   "longitude": -73.4528679
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart Saint-Hyacinthe",
+   "address": "5950 Rue Martineau",
+   "latitude": 45.6412062,
+   "longitude": -72.9783386
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "8330 Boulevard Taschereau",
+   "latitude": 45.4468494,
+   "longitude": -73.4724448
+  },
+  {
+   "chain": "metro",
+   "name": "Metro Oka",
+   "address": "31 Rue Notre-Dame",
+   "latitude": 45.4648016,
+   "longitude": -74.080071
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "5680 Boulevard des Laurentides",
+   "latitude": 45.6282075,
+   "longitude": -73.7530314
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "340 Rue George-Muir",
+   "latitude": 46.8964221,
+   "longitude": -71.3154984
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 46.8728577,
+   "longitude": -71.2807061
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "2020 Route 112",
+   "latitude": 45.4146547,
+   "longitude": -73.0117152
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "1840 Rue Belvédère Sud",
+   "latitude": 45.3776465,
+   "longitude": -71.89272
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "10200 Boulevard Pie-IX",
+   "latitude": 45.5843052,
+   "longitude": -73.6319908
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "1760 Boulevard Benoît-Gaboury",
+   "latitude": 48.5800063,
+   "longitude": -68.188258
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra Couture",
+   "address": "2240 Rue King Est",
+   "latitude": 45.4116651,
+   "longitude": -71.8396153
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.4969107,
+   "longitude": -73.556997
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "1470 Boulevard René-Lévesque Ouest",
+   "latitude": 45.4942294,
+   "longitude": -73.5742918
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra",
+   "address": "address not available",
+   "latitude": 46.2191034,
+   "longitude": -71.7648281
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "1295 Avenue De Lorimier",
+   "latitude": 45.5248745,
+   "longitude": -73.5499947
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "480 Avenue Bethany",
+   "latitude": 45.6378827,
+   "longitude": -74.3302017
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "501 Avenue Bethany",
+   "latitude": 45.6394689,
+   "longitude": -74.3260443
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "465 Avenue Bethany",
+   "latitude": 45.6410217,
+   "longitude": -74.3274627
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "355 Rue Principale",
+   "latitude": 45.6561738,
+   "longitude": -74.3450547
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "718 Boulevard Frontenac Est",
+   "latitude": 46.1109328,
+   "longitude": -71.3006777
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 46.1131343,
+   "longitude": -71.3000908
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "3291 Chemin Sainte-Foy",
+   "latitude": 46.7702263,
+   "longitude": -71.3182194
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "8570 Boulevard Saint-Laurent",
+   "latitude": 45.5409764,
+   "longitude": -73.6390268
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.5977879,
+   "longitude": -75.8990565
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Couture",
+   "address": "900 Boulevard Lionel-Groulx",
+   "latitude": 45.4120953,
+   "longitude": -71.9423792
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.3603478,
+   "longitude": -72.0088148
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Marché Mélanie",
+   "address": "address not available",
+   "latitude": 45.4966802,
+   "longitude": -73.6505515
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "7455 Rue Sherbrooke Est",
+   "latitude": 45.5932139,
+   "longitude": -73.5413463
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "4500 Rue Hochelaga",
+   "latitude": 45.5568922,
+   "longitude": -73.5450843
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.523128,
+   "longitude": -73.5520919
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 47.8243895,
+   "longitude": -69.5467757
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 46.9025471,
+   "longitude": -71.3671487
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "1700 Rue Sherbrooke",
+   "latitude": 45.2766803,
+   "longitude": -72.1297403
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.8413193,
+   "longitude": -73.2351222
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "12675 Rue Sherbrooke Est",
+   "latitude": 45.6540402,
+   "longitude": -73.5130665
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "1400 Boulevard Saint-Jean-Baptiste",
+   "latitude": 45.6415101,
+   "longitude": -73.5025591
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.8473415,
+   "longitude": -72.4469852
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart Supercentre",
+   "address": "450 Boul Poliquin",
+   "latitude": 46.0246362,
+   "longitude": -73.1060261
+  },
+  {
+   "chain": "iga",
+   "name": "IGA des Sources Cap-Rouge",
+   "address": "3373 Rue de l'Hêtrière",
+   "latitude": 46.7634498,
+   "longitude": -71.371982
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 48.5339347,
+   "longitude": -71.6474242
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 49.9130668,
+   "longitude": -74.3600904
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart Supercentre",
+   "address": "1700 Boulevard Lebourgneuf",
+   "latitude": 46.8338261,
+   "longitude": -71.3046392
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 46.8420598,
+   "longitude": -71.32684
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 46.8239197,
+   "longitude": -71.3546919
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "2004 Boulevard de Rome",
+   "latitude": 45.4565922,
+   "longitude": -73.4675353
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra",
+   "address": "395 Avenue Sirois",
+   "latitude": 48.4350185,
+   "longitude": -68.5243635
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Poulin",
+   "address": "1035 Boulevard Wilfrid-Hamel",
+   "latitude": 46.8090433,
+   "longitude": -71.2591034
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart Supercentre",
+   "address": "9000 Boulevard Leduc",
+   "latitude": 45.4490111,
+   "longitude": -73.4390546
+  },
+  {
+   "chain": "provigo",
+   "name": "Provigo",
+   "address": "1 Boulevard du Plateau",
+   "latitude": 45.4351329,
+   "longitude": -75.7660341
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart Supercentre",
+   "address": "35 Boulevard du Plateau",
+   "latitude": 45.4359312,
+   "longitude": -75.7708817
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "65 Boulevard du Plateau",
+   "latitude": 45.4340277,
+   "longitude": -75.773217
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "214 Boulevard de la Cité-des-Jeunes",
+   "latitude": 45.450219,
+   "longitude": -75.7544592
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "775 Boulevard Saint-Joseph",
+   "latitude": 45.4608115,
+   "longitude": -75.7416621
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "3025 Boulevard de Portland",
+   "latitude": 45.4045143,
+   "longitude": -71.9513497
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "4050 Boulevard Josaphat-Rancourt",
+   "latitude": 45.4182835,
+   "longitude": -71.9637905
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "180 Boulevard Barrette",
+   "latitude": 48.3946604,
+   "longitude": -71.0736203
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "150 Rue des Grandes-Fourches Sud",
+   "latitude": 45.3998005,
+   "longitude": -71.8864456
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "2185 Rue Galt Ouest",
+   "latitude": 45.3873742,
+   "longitude": -71.9265383
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "575 Chemin de Touraine",
+   "latitude": 45.5748885,
+   "longitude": -73.4089528
+  },
+  {
+   "chain": "metro",
+   "name": "Metro Plus",
+   "address": "address not available",
+   "latitude": 46.7170742,
+   "longitude": -71.2995183
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra",
+   "address": "address not available",
+   "latitude": 45.3943743,
+   "longitude": -71.897731
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "1475 Boulevard Saint-Bruno",
+   "latitude": 45.5092843,
+   "longitude": -73.3843247
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 46.8477519,
+   "longitude": -71.2431761
+  },
+  {
+   "chain": "provigo",
+   "name": "Provigo",
+   "address": "375 Chemin d'Aylmer",
+   "latitude": 45.3979463,
+   "longitude": -75.8231022
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "Boulevard des Forges",
+   "latitude": 46.3547106,
+   "longitude": -72.5847744
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "645 Boulevard Thibeau",
+   "latitude": 46.3829701,
+   "longitude": -72.5448791
+  },
+  {
+   "chain": "provigo",
+   "name": "Provigo",
+   "address": "2925 Rue Rachel Est",
+   "latitude": 45.5449468,
+   "longitude": -73.5625341
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.5246035,
+   "longitude": -73.3399779
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "525 Rue Principale",
+   "latitude": 45.6428108,
+   "longitude": -73.3078126
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.746708,
+   "longitude": -73.4628207
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi et Cie",
+   "address": "address not available",
+   "latitude": 45.741986,
+   "longitude": -73.4549617
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "6767 Avenue Newman",
+   "latitude": 45.451245,
+   "longitude": -73.6075931
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "2535 Rue Masson",
+   "latitude": 45.5439752,
+   "longitude": -73.5779622
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "1205 Rue de Neuville",
+   "latitude": 45.5315897,
+   "longitude": -75.4952453
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "375 Boulevard Jessop",
+   "latitude": 48.4642895,
+   "longitude": -68.515897
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "130 Avenue Lépine",
+   "latitude": 45.5737703,
+   "longitude": -75.4080601
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "180 Avenue Lépine",
+   "latitude": 45.5743775,
+   "longitude": -75.4002018
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "415 Montée Industrielle-et-Commerciale",
+   "latitude": 48.4537698,
+   "longitude": -68.4976679
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "395 Montée Industrielle-et-Commerciale",
+   "latitude": 48.4550854,
+   "longitude": -68.4982782
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "1470 Avenue Jules-Verne",
+   "latitude": 46.7822857,
+   "longitude": -71.3487114
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "1480 Avenue Jules-Verne",
+   "latitude": 46.7814556,
+   "longitude": -71.3473108
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "8200 Boulevard Lacroix",
+   "latitude": 46.1339382,
+   "longitude": -70.7020774
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "5005 Boulevard Jean-XXIII",
+   "latitude": 46.3382452,
+   "longitude": -72.5863644
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.6294005,
+   "longitude": -72.9378929
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "1643 Rue D'Youville",
+   "latitude": 46.5559135,
+   "longitude": -72.7521055
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 46.5544803,
+   "longitude": -72.1111172
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 46.8325694,
+   "longitude": -71.241943
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "1699 Avenue D'Estimauville",
+   "latitude": 46.8435281,
+   "longitude": -71.2145657
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 46.8446761,
+   "longitude": -71.3660519
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.517587,
+   "longitude": -73.6982326
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "300 Boulevard Saint-Joseph",
+   "latitude": 45.4390966,
+   "longitude": -75.7319336
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "720 Montée Paiement",
+   "latitude": 45.5040264,
+   "longitude": -75.6752447
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "725 Boulevard de la Carrière",
+   "latitude": 45.4508994,
+   "longitude": -75.7301518
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart Supercentre",
+   "address": "425 Boulevard Saint-Joseph",
+   "latitude": 45.4448918,
+   "longitude": -75.7339374
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "1775 Rue King Est",
+   "latitude": 45.4114389,
+   "longitude": -71.84983
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "3315 Chemin de Chambly",
+   "latitude": 45.5166959,
+   "longitude": -73.4481672
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "800 Boulevard Maloney Ouest",
+   "latitude": 45.4800917,
+   "longitude": -75.682683
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "760 Boulevard Maloney Ouest",
+   "latitude": 45.4803523,
+   "longitude": -75.6793285
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.6264063,
+   "longitude": -73.8254522
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart Supercentre",
+   "address": "640 Boulevard Maloney Ouest",
+   "latitude": 45.4808218,
+   "longitude": -75.6753374
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "381 Boulevard Maloney Est",
+   "latitude": 45.4850725,
+   "longitude": -75.6405152
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra",
+   "address": "455 Boulevard Gréber",
+   "latitude": 45.4872908,
+   "longitude": -75.7011091
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "499 Boulevard Gréber",
+   "latitude": 45.4890096,
+   "longitude": -75.7014011
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "8696 Avenue Jules-Verne",
+   "latitude": 46.7871189,
+   "longitude": -71.349177
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "22 Rue des Flandres",
+   "latitude": 45.470815,
+   "longitude": -75.7176343
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "2505 Rue Saint-Louis",
+   "latitude": 45.4933235,
+   "longitude": -75.7555018
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "393 Boulevard du Séminaire Nord",
+   "latitude": 45.3123828,
+   "longitude": -73.2629122
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "25 Chemin de la Savane",
+   "latitude": 45.4753384,
+   "longitude": -75.7037467
+  },
+  {
+   "chain": "metro",
+   "name": "Metro Plus",
+   "address": "799 Boulevard Wilfrid-Lavigne",
+   "latitude": 45.4109405,
+   "longitude": -75.8422164
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "51 Boulevard de la Gappe",
+   "latitude": 45.4647762,
+   "longitude": -75.7199846
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "1755 Avenue du pont-nord",
+   "latitude": 48.523691,
+   "longitude": -71.6496216
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "1180 Avenue Bernard",
+   "latitude": 45.5206461,
+   "longitude": -73.6078241
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.2740871,
+   "longitude": -74.194299
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 46.807883,
+   "longitude": -71.369064
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "700 Rue de la Concorde",
+   "latitude": 46.7272217,
+   "longitude": -71.2754961
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "472 4e Rue Est",
+   "latitude": 48.5711364,
+   "longitude": -78.1049598
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "3260 Boulevard Lapinière",
+   "latitude": 45.4633364,
+   "longitude": -73.4547261
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra",
+   "address": "1130 Boulevard Saint-Joseph",
+   "latitude": 45.4724217,
+   "longitude": -75.7379877
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "750 107e Rue",
+   "latitude": 46.1284108,
+   "longitude": -70.6801303
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra",
+   "address": "1233 Boulevard Louis-XIV",
+   "latitude": 46.8728578,
+   "longitude": -71.2544621
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.2706702,
+   "longitude": -74.1276269
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart Supercentre",
+   "address": "2050 Boulevard Monseigneur-Langlois",
+   "latitude": 45.2694223,
+   "longitude": -74.1184065
+  },
+  {
+   "chain": "provigo",
+   "name": "Provigo",
+   "address": "50 Avenue Saint-Denis",
+   "latitude": 45.8904986,
+   "longitude": -74.1552037
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "1300 Rue de la Faune",
+   "latitude": 46.8759261,
+   "longitude": -71.3274434
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "1400 Boulevard Alphonse-Desjardins",
+   "latitude": 46.7947905,
+   "longitude": -71.1678199
+  },
+  {
+   "chain": "provigo",
+   "name": "Provigo",
+   "address": "1155 Boulevard Talbot",
+   "latitude": 48.4086391,
+   "longitude": -71.0532264
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "299 Rue des Saguenéens",
+   "latitude": 48.405201,
+   "longitude": -71.0619629
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "3800 Rue Ontario Est",
+   "latitude": 45.5473466,
+   "longitude": -73.5430139
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.8477235,
+   "longitude": -76.7261631
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.4303685,
+   "longitude": -73.3066455
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "335 Chemin Du Hibou",
+   "latitude": 47.0006358,
+   "longitude": -71.3691922
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 46.6801157,
+   "longitude": -71.7192973
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.5739361,
+   "longitude": -73.6972086
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "4405 Rue Sainte-Catherine Est",
+   "latitude": 45.5519789,
+   "longitude": -73.533758
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.5558707,
+   "longitude": -75.4337641
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.6127288,
+   "longitude": -73.698593
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 46.8443634,
+   "longitude": -71.2461825
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi Et Cie",
+   "address": "7600 Rue Sherbrooke Est",
+   "latitude": 45.5917848,
+   "longitude": -73.5357473
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 48.419801,
+   "longitude": -71.1784268
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "1770 Rue du Sud",
+   "latitude": 45.1897764,
+   "longitude": -72.7581773
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "5000 Rue Beaubien Est",
+   "latitude": 45.5719652,
+   "longitude": -73.5710806
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "1234 Rue du Pont",
+   "latitude": 46.5932476,
+   "longitude": -71.2048171
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "address not available",
+   "latitude": 46.1142864,
+   "longitude": -71.2967105
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "2642 Chemin de Chambly",
+   "latitude": 45.5221815,
+   "longitude": -73.466301
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart Supercentre",
+   "address": "1600 Boulevard Royal",
+   "latitude": 46.5531305,
+   "longitude": -72.75045
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "1175 Rue King Est",
+   "latitude": 45.4088452,
+   "longitude": -71.8627914
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.4070425,
+   "longitude": -71.8710259
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "680 Avenue Chaussé",
+   "latitude": 48.2254081,
+   "longitude": -79.0071648
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.4198965,
+   "longitude": -72.7538837
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.4187255,
+   "longitude": -72.7493352
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi & Cie",
+   "address": "3500 Boulevard Saint-Martin",
+   "latitude": 45.5537344,
+   "longitude": -73.7502045
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "203 Boulevard des Grives",
+   "latitude": 45.4320524,
+   "longitude": -75.7791884
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "address not available",
+   "latitude": 46.0369038,
+   "longitude": -73.4138016
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra - Boucherie Veilleux",
+   "address": "1000 Boulevard Vachon Nord",
+   "latitude": 46.4505611,
+   "longitude": -71.0298358
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "1955 Rue Sainte-Catherine Est",
+   "latitude": 45.5241058,
+   "longitude": -73.5514774
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.5371254,
+   "longitude": -73.9240429
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "1030 Boulevard Vachon Nord",
+   "latitude": 46.4522633,
+   "longitude": -71.0321399
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.5383062,
+   "longitude": -73.9224531
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 46.8262484,
+   "longitude": -71.2273024
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 46.0662056,
+   "longitude": -71.9278054
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "address not available",
+   "latitude": 46.067702,
+   "longitude": -71.9279422
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "339 Avenue Sainte-Brigitte",
+   "latitude": 46.9934178,
+   "longitude": -71.2022738
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 46.8228308,
+   "longitude": -71.2572584
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "1819 Avenue Industrielle",
+   "latitude": 46.8571972,
+   "longitude": -71.4108359
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 48.4013688,
+   "longitude": -71.2511707
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "address not available",
+   "latitude": 48.2428869,
+   "longitude": -79.0432153
+  },
+  {
+   "chain": "iga",
+   "name": "Marché IGA Extra Shawinigan",
+   "address": "1500 Rue Trudel",
+   "latitude": 46.5569285,
+   "longitude": -72.746801
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "2975 Boulevard des Récollets",
+   "latitude": 46.3331026,
+   "longitude": -72.5695555
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.1166347,
+   "longitude": -73.9838437
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.6344136,
+   "longitude": -72.969223
+  },
+  {
+   "chain": "metro",
+   "name": "Metro Plus",
+   "address": "910 Boulevard Maloney Est",
+   "latitude": 45.4884029,
+   "longitude": -75.5975936
+  },
+  {
+   "chain": "provigo",
+   "name": "Provigo Viel-Mailloux",
+   "address": "address not available",
+   "latitude": 47.8211575,
+   "longitude": -69.507108
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 47.8263748,
+   "longitude": -69.5463406
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "address not available",
+   "latitude": 47.8211362,
+   "longitude": -69.5516147
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 46.7964984,
+   "longitude": -71.2397644
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra",
+   "address": "address not available",
+   "latitude": 45.4230542,
+   "longitude": -72.7253275
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "5300 Rue Saint-Hubert",
+   "latitude": 45.5299356,
+   "longitude": -73.5907446
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 46.113743,
+   "longitude": -70.6770112
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "17850 Boulevard Lacroix",
+   "latitude": 46.0946818,
+   "longitude": -70.6417548
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "8980 Boulevard Lacroix",
+   "latitude": 46.1297962,
+   "longitude": -70.6956168
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "435 Montée Paiement",
+   "latitude": 45.4915647,
+   "longitude": -75.6767685
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "465 Boulevard Saint-Germain",
+   "latitude": 48.4391045,
+   "longitude": -68.554484
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart Supercentre",
+   "address": "address not available",
+   "latitude": 45.5598985,
+   "longitude": -73.7526123
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.948028,
+   "longitude": -71.9978401
+  },
+  {
+   "chain": "iga",
+   "name": "Coop - IGA Extra",
+   "address": "421 12e Avenue Est",
+   "latitude": 48.5679231,
+   "longitude": -78.1037281
+  },
+  {
+   "chain": "iga",
+   "name": "Coop IGA",
+   "address": "address not available",
+   "latitude": 48.5674441,
+   "longitude": -78.1324354
+  },
+  {
+   "chain": "metro",
+   "name": "Metro Charette St-Chrysostome",
+   "address": "441 Rang Notre-Dame",
+   "latitude": 45.0968425,
+   "longitude": -73.7640801
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "545 Chemin Vanier",
+   "latitude": 45.417311,
+   "longitude": -75.8083685
+  },
+  {
+   "chain": "provigo",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.2972578,
+   "longitude": -74.178548
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "1199 Boulevard Saint-Félicien",
+   "latitude": 48.6549845,
+   "longitude": -72.4604401
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.1919585,
+   "longitude": -72.752444
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "169 Rue Queen",
+   "latitude": 45.3691986,
+   "longitude": -71.857752
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Extra",
+   "address": "1248 Boulevard La Vérendrye Est",
+   "latitude": 45.5058967,
+   "longitude": -75.6119433
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 46.5372946,
+   "longitude": -71.6380583
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.86281,
+   "longitude": -73.7566314
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 46.1619998,
+   "longitude": -73.4291901
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.8874455,
+   "longitude": -75.0634948
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Coop Chandler",
+   "address": "89 Boulevard René-Lévesque Ouest",
+   "latitude": 48.3496613,
+   "longitude": -64.6806972
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "1035 Boulevard du Quartier",
+   "latitude": 45.4568465,
+   "longitude": -73.4187786
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "Boulevard des Bois-Francs Sud",
+   "latitude": 46.0505798,
+   "longitude": -71.9355133
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 48.4436575,
+   "longitude": -71.0799337
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.4790566,
+   "longitude": -73.4487175
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.8886896,
+   "longitude": -73.2842562
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.8920283,
+   "longitude": -73.2954114
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "address not available",
+   "latitude": 45.7748689,
+   "longitude": -71.9378039
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.4751513,
+   "longitude": -73.4733555
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "5012 Boulevard Taschereau",
+   "latitude": 45.4795857,
+   "longitude": -73.4679153
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "395 Rue Saint-Charles Ouest",
+   "latitude": 45.5360629,
+   "longitude": -73.5138861
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 48.3957022,
+   "longitude": -64.492782
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 46.8391257,
+   "longitude": -71.6077676
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "3185 Rue Beaubien Est",
+   "latitude": 45.5541557,
+   "longitude": -73.5874309
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "455 Montée de la Source",
+   "latitude": 45.5407025,
+   "longitude": -75.7739908
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "57 59 Route Campagna",
+   "latitude": 46.6992681,
+   "longitude": -71.0718239
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "260 Rue Saint-Cyrille",
+   "latitude": 46.8888759,
+   "longitude": -71.8329662
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "6185 Chemin de Saint-Élie",
+   "latitude": 45.3943553,
+   "longitude": -72.0138263
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "171 Rue Principale",
+   "latitude": 45.3965705,
+   "longitude": -75.8375592
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 48.4016697,
+   "longitude": -71.0622408
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 46.1048392,
+   "longitude": -71.3093156
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 45.5381674,
+   "longitude": -73.6056813
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 48.8057299,
+   "longitude": -64.4867412
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "address not available",
+   "latitude": 48.3319015,
+   "longitude": -70.8905587
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "605 Avenue Principale",
+   "latitude": 47.5431382,
+   "longitude": -68.6242125
+  },
+  {
+   "chain": "provigo",
+   "name": "Provigo",
+   "address": "55 Boulevard Jacques-Cartier Sud",
+   "latitude": 45.3973678,
+   "longitude": -71.9208919
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.4630796,
+   "longitude": -73.5684764
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 46.4560054,
+   "longitude": -71.0359375
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "1330 Bd Gaboury",
+   "latitude": 48.5875252,
+   "longitude": -68.2004777
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "105 Avenue Senator",
+   "latitude": 48.2419191,
+   "longitude": -79.0403448
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.5453416,
+   "longitude": -73.6040266
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.562213,
+   "longitude": -73.7239125
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "9450 Boulevard Lacordaire",
+   "latitude": 45.5994435,
+   "longitude": -73.6138428
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Boutin",
+   "address": "14 Rue Notre-Dame Est",
+   "latitude": 47.3536059,
+   "longitude": -79.3522322
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "1840 Boulevard Monseigneur-Langlois",
+   "latitude": 45.2703161,
+   "longitude": -74.1231884
+  },
+  {
+   "chain": "maxi",
+   "name": "Maxi",
+   "address": "300 Rue Barkoff",
+   "latitude": 46.3738853,
+   "longitude": -72.5580679
+  },
+  {
+   "chain": "walmart",
+   "name": "Walmart",
+   "address": "300 Rue Barkoff",
+   "latitude": 46.3719081,
+   "longitude": -72.5599919
+  },
+  {
+   "chain": "iga",
+   "name": "IGA extra Lamoureux",
+   "address": "address not available",
+   "latitude": 45.5637062,
+   "longitude": -73.9021769
+  },
+  {
+   "chain": "metro",
+   "name": "Metro",
+   "address": "address not available",
+   "latitude": 45.6338355,
+   "longitude": -72.9258998
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "620 Rue Jacques-Cartier Sud",
+   "latitude": 45.2727949,
+   "longitude": -72.9867101
+  },
+  {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "50 Rue Bourgeoys",
+   "latitude": 45.4705128,
+   "longitude": -71.9490435
+  }
+ ]
+}

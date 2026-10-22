@@ -1,0 +1,372 @@
+# app.py — the EasyGrocery website (Streamlit), in French
+#
+# What: the 4 screens of the approved mockup:
+#   1. "Accueil"      — the 3 inputs (postal code, radius, grocery list)
+#   2. "Précisions"   — which kind of each product (all questions on one screen)
+#   3. "Vos 3 options" — options A, B, C as cards
+#   4. "Votre liste"  — shopping list per store + map + AI explanation
+# How:  all the logic comes from easygrocery.py (import easygrocery as eg).
+#       This file only shows screens and remembers the results.
+# Run:  py -m streamlit run app.py
+#
+# Important Streamlit idea: the WHOLE script runs again after every click.
+# So every result (and every AI answer!) is saved in st.session_state,
+# otherwise we would call épiceries.ca and Gemini again at each click.
+
+import os
+
+import streamlit as st
+
+# On Streamlit Community Cloud the keys are in "Secrets" (not in Windows).
+# Copy them to the environment BEFORE importing easygrocery (which reads them).
+try:
+    for key_name in ["ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY"]:
+        if key_name in st.secrets:
+            os.environ[key_name] = st.secrets[key_name]
+except FileNotFoundError:
+    pass  # on our computer there is no secrets file: the key comes from Windows (setx)
+
+import easygrocery as eg  # noqa: E402  (must come after the key is ready)
+
+
+# =====================================================================
+# Page setup, texts and small helpers
+# =====================================================================
+
+st.set_page_config(page_title="EasyGrocery", page_icon="🛒", layout="centered")
+
+# Must always be visible (project rule + épiceries.ca terms)
+DISCLAIMER = (
+    "Projet étudiant · prix indicatifs d'épiceries.ca (mis à jour environ chaque semaine, "
+    "erreurs ou retards possibles) · disponibilité en magasin non garantie · "
+    "cette application utilise l'IA, et l'IA peut se tromper · vérifiez toujours en magasin. "
+    "EasyGrocery n'est affilié à aucune épicerie."
+)
+
+OPTION_TITLES = {"A": "Un seul magasin", "B": "Le moins cher", "C": "Équilibré (2 magasins max)"}
+STEP_NAMES = {"form": (1, "Accueil"), "clarify": (2, "Précisions"),
+              "options": (3, "Vos 3 options"), "result": (4, "Votre liste et la carte")}
+
+# A little CSS for the "modern" look of the mockup (big prices, small grey notes)
+st.markdown("""
+<style>
+.eg-price {font-size: 2rem; font-weight: 600; margin: 0.2rem 0;}
+.eg-label {font-size: 0.85rem; color: #5F6B65; margin: 0;}
+.eg-badge {display: inline-block; background: #E1F5EE; color: #085041; font-size: 0.8rem;
+           padding: 2px 10px; border-radius: 999px;}
+.eg-note {font-size: 0.8rem; color: #5F6B65;}
+</style>
+""", unsafe_allow_html=True)
+
+
+def money(amount):
+    """French money format: 19.5 → "19,50 $"."""
+    # "&#36;" is the "$" sign written as HTML: Streamlit reads text between two "$"
+    # as a math formula, so a plain "$" would make prices disappear.
+    return f"{amount:,.2f}".replace(",", " ").replace(".", ",") + " &#36;"
+
+
+def no_math(text):
+    """Same as above for any text (e.g. the AI explanation): show "$" as a normal sign."""
+    return text.replace("$", "&#36;")
+
+
+def km(distance):
+    """French km format: 0.52 → "0,5 km"."""
+    return f"{distance:.1f}".replace(".", ",") + " km"
+
+
+def french_address(store):
+    """OpenStreetMap sometimes has no address; then we show the nearest one (marked "≈")."""
+    if store["address"] == "address not available":
+        return "adresse non disponible"
+    if store.get("approximate_address"):
+        return f"≈ {store['address']} (adresse approximative)"
+    return store["address"]
+
+
+def show_error(problem):
+    """Show a clear message in French (the functions raise errors in English)."""
+    text = str(problem)
+    # The free services we use are sometimes busy: say it simply, and what to do
+    if "RESOURCE_EXHAUSTED" in text:     # Gemini: daily limit (20 requests) reached
+        st.error("La limite quotidienne de l'IA (Gemini, version gratuite) est atteinte. Réessayez plus tard.")
+    elif "UNAVAILABLE" in text or "over capacity" in text:   # Gemini / Groq (error 503): too many people now
+        st.error(f"L'IA ({eg.AI_NAME}) est très demandée en ce moment. Réessayez dans quelques minutes.")
+    elif "rate_limit" in text:           # Groq: too many requests or tokens per minute / per day
+        st.error(f"La limite d'utilisation de l'IA ({eg.AI_NAME}, version gratuite) est atteinte. "
+                 "Attendez une minute et réessayez.")
+    elif "geocoder.ca" in text:          # postal code service: too many requests in a short time
+        st.error("Le service des codes postaux (geocoder.ca) est occupé. Attendez une dizaine de secondes et réessayez.")
+    elif "Overpass" in text:             # store map service: busy
+        st.error("Le service de carte qui trouve les épiceries (OpenStreetMap) est occupé. Réessayez dans une minute.")
+    else:
+        st.error(f"Oups, la recherche s'est arrêtée : {text}")
+
+
+@st.cache_data(show_spinner=False)
+def coordinates_of(postal_code):
+    """Same as eg.get_coordinates, but remembered: the same postal code is asked to
+    geocoder.ca only once (its free version blocks quick repeated requests).
+    Errors are not remembered, so a failed request can be tried again."""
+    return eg.get_coordinates(postal_code)
+
+
+@st.cache_data(show_spinner=False)
+def address_of(latitude, longitude):
+    """Approximate address of a store that has none in OpenStreetMap (remembered: asked once)."""
+    return eg.address_from_position(latitude, longitude)
+
+
+def go_to(stage):
+    """Change screen and draw the page again."""
+    st.session_state.stage = stage
+    st.rerun()
+
+
+def new_search():
+    """Forget everything and go back to screen 1."""
+    for name in list(st.session_state.keys()):
+        del st.session_state[name]
+    st.rerun()
+
+
+# Where are we? (first visit → screen 1)
+if "stage" not in st.session_state:
+    st.session_state.stage = "form"
+stage = st.session_state.stage
+
+
+# =====================================================================
+# Header (every screen): title + progress bar
+# =====================================================================
+
+st.title("🛒 EasyGrocery")
+st.caption("Votre épicerie au meilleur prix, tout près de chez vous")
+step_number, step_name = STEP_NAMES[stage]
+st.progress(step_number / 4, text=f"Étape {step_number} sur 4 · {step_name}")
+
+
+# =====================================================================
+# Screen 1 — Accueil: the 3 inputs
+# =====================================================================
+
+if stage == "form":
+    with st.form("search"):
+        left, right = st.columns(2)
+        postal_code_text = left.text_input("📍 Code postal", placeholder="H2X 1Y4")
+        radius = right.pills("📏 Rayon", [2, 5, 10], default=5, required=True,
+                             format_func=lambda value: f"{value} km")
+        grocery_text = st.text_area("📝 Votre liste (français, anglais ou texte libre)",
+                                    placeholder="épinards, tomates")
+        submitted = st.form_submit_button("🔍 Trouver les meilleurs prix", type="primary")
+
+    if submitted:
+        try:
+            # Step 1 — check and clean the 3 inputs
+            postal_code, grocery_list, radius_km = eg.read_inputs(postal_code_text, grocery_text, radius)
+            missing_keys = eg.missing_ai_keys()  # the AI keys we need but do not have
+            if missing_keys:
+                raise RuntimeError(f"clé(s) absente(s) : {', '.join(missing_keys)} (voir le README, section 3.2).")
+
+            with st.status("Recherche en cours…", expanded=True) as status:
+                # Steps 2 and 3 — where is the user, which stores are near
+                st.write("📍 Localisation du code postal…")
+                latitude, longitude = coordinates_of(postal_code)
+                st.write("🏪 Recherche des épiceries à proximité…")
+                nearby_stores = eg.find_nearby_stores(latitude, longitude, radius_km)
+                nearby_chains = [store["chain"] for store in nearby_stores]
+
+                # Step 4 — understand the list (AI)
+                st.write("🧠 Lecture de votre liste…")
+                search_words = eg.understand_list(grocery_list)
+
+                # Step 5 — search the products (about 10 seconds per product)
+                search_results = {}
+                for word in search_words:
+                    st.write(f"🔎 Recherche de « {word} » dans {len(nearby_chains)} chaînes…")
+                    search_results[word] = eg.search_products(word, nearby_chains)
+                    if not search_results[word]:
+                        raise ValueError(f"aucun produit « {word} » dans les épiceries à proximité.")
+
+                # Step 6 (AI part) — the kinds of each product
+                st.write("🧺 Préparation des précisions…")
+                kinds_per_word = {}
+                for word in search_words:
+                    kinds = eg.group_variants(word, search_results[word])
+                    if not kinds:
+                        raise ValueError(f"« {word} » n'a pas été trouvé comme produit (seulement des plats qui en contiennent).")
+                    kinds_per_word[word] = kinds
+                status.update(label="Recherche terminée", state="complete")
+
+            # Save everything (the page will be drawn again)
+            st.session_state.update(
+                postal_code=postal_code, grocery_list=grocery_list, radius_km=radius_km,
+                latitude=latitude, longitude=longitude, nearby_stores=nearby_stores,
+                nearby_chains=nearby_chains, search_results=search_results, kinds_per_word=kinds_per_word,
+            )
+            go_to("clarify")
+        except Exception as problem:  # any error → clear message, the user can try again
+            show_error(problem)
+
+
+# =====================================================================
+# Screen 2 — Précisions: which kind of each product (all on one screen)
+# =====================================================================
+
+elif stage == "clarify":
+    stores_text = ", ".join(f"{eg.CHAIN_NAMES[s['chain']]} ({km(s['distance_km'])})"
+                            for s in st.session_state.nearby_stores)
+    st.info(f"🏪 {len(st.session_state.nearby_stores)} épiceries à moins de "
+            f"{st.session_state.radius_km:g} km : {stores_text}")
+    if eg.LOCATION_PROVIDER == "geonames":
+        # The GeoNames file only knows the zone (3 first characters): distances are approximate
+        st.caption(f"📍 Position approximative : centre de la zone {st.session_state.postal_code[:3]} "
+                   "(les distances sont approximatives).")
+
+    # One question per product with 2 or more kinds (1 kind → no question)
+    choices = {}
+    with st.container(border=True):
+        for word, kinds in st.session_state.kinds_per_word.items():
+            if len(kinds) == 1:
+                choices[word] = kinds[0]
+                st.markdown(f"**{word}** : {kinds[0]} ✓")
+            else:
+                choices[word] = st.pills(f"Quel type de « {word} » ?", kinds, default=kinds[0],
+                                         required=True, key=f"kind_{word}")
+
+    left, right = st.columns([1, 2])
+    if left.button("← Modifier"):
+        new_search()
+    if right.button("Comparer les prix →", type="primary"):
+        try:
+            with st.spinner("Comparaison des prix dans chaque épicerie…"):
+                # Step 7 — the matching product in each chain (AI + math)
+                price_table = eg.pick_matching_products(choices, st.session_state.search_results,
+                                                        st.session_state.nearby_chains,
+                                                        st.session_state.kinds_per_word)  # kinds NOT to pick
+                # Step 8 — options A, B, C (math)
+                store_distances = {s["chain"]: s["distance_km"] for s in st.session_state.nearby_stores}
+                options = eg.calculate_options(price_table, store_distances)
+            st.session_state.update(user_choices=choices, price_table=price_table, options=options)
+            go_to("options")
+        except Exception as problem:
+            show_error(problem)
+
+
+# =====================================================================
+# Screen 3 — Vos 3 options: A, B, C as cards
+# =====================================================================
+
+elif stage == "options":
+    options = st.session_state.options
+    option_a = options["A"]
+    # The cheapest possible option gets the trophy
+    cheapest = min((o["total"] for o in options.values() if o is not None))
+
+    columns = st.columns(3)
+    for column, (letter, option) in zip(columns, options.items()):
+        with column.container(border=True):
+            if option is None:
+                st.markdown(f'<p class="eg-label">{letter} · {OPTION_TITLES[letter]}</p>', unsafe_allow_html=True)
+                st.markdown("**Impossible**")
+                st.caption("Aucun magasin n'a toute votre liste.")
+                continue
+            trophy = "🏆 " if option["total"] == cheapest else ""
+            st.markdown(f'<p class="eg-label">{trophy}{letter} · {OPTION_TITLES[letter]}</p>'
+                        f'<p class="eg-price">{money(option["total"])}</p>', unsafe_allow_html=True)
+            st.markdown(eg.store_names(option))
+            if option_a is not None and option["total"] < option_a["total"]:
+                saving = option_a["total"] - option["total"]
+                st.markdown(f'<span class="eg-badge">−{money(saving)} · {len(option["stores"])} magasins</span>',
+                            unsafe_allow_html=True)
+            if st.button("Choisir", key=f"choose_{letter}",
+                         type="primary" if option["total"] == cheapest else "secondary"):
+                st.session_state.chosen_letter = letter
+                go_to("result")
+
+    st.markdown('<p class="eg-note">⚖️ Prix pour 1 kg / 1 L / 1 unité de chaque produit, '
+                "pour comparer équitablement. Le prix des emballages est dans le détail.</p>",
+                unsafe_allow_html=True)
+    missing = next(o["missing"] for o in options.values() if o is not None)
+    if missing:
+        st.warning(f"Introuvable dans les épiceries à proximité : {', '.join(missing)}")
+    if st.button("← Nouvelle recherche"):
+        new_search()
+
+
+# =====================================================================
+# Screen 4 — Votre liste et la carte
+# =====================================================================
+
+elif stage == "result":
+    letter = st.session_state.chosen_letter
+    option = st.session_state.options[letter]
+    stores_by_chain = {s["chain"]: s for s in st.session_state.nearby_stores}
+
+    # Stores without an address in OpenStreetMap: find the nearest address (only for the stores to visit)
+    for chain in option["stores"]:
+        store = stores_by_chain[chain]
+        if store["address"] == "address not available" and not store.get("approximate_address"):
+            try:
+                found = address_of(store["latitude"], store["longitude"])
+            except Exception:
+                found = None  # the address is only extra information: the list and the map still work
+            if found:
+                store["address"] = found
+                store["approximate_address"] = True
+
+    st.subheader(f"Option {letter} · {OPTION_TITLES[letter]} · {eg.store_names(option)}")
+    left, right = st.columns(2)
+
+    # Left: what to buy in each store
+    with left:
+        for chain in option["stores"]:
+            store = stores_by_chain[chain]
+            with st.container(border=True):
+                st.markdown(f"**{eg.CHAIN_NAMES[chain]}** · {km(store['distance_km'])}  \n"
+                            f"<span class='eg-note'>{french_address(store)}</span>", unsafe_allow_html=True)
+                for word, (item_chain, product) in option["items"].items():
+                    if item_chain != chain:
+                        continue
+                    size = product["size"] or "vendu au poids"
+                    st.markdown(f"[{product['name']}]({product['link']}) · {size} — **{money(product['price'])}**  \n"
+                                f"<span class='eg-note'>{product['kind']} · "
+                                f"{money(product['unit_price'])}/{product['unit']}</span>", unsafe_allow_html=True)
+        st.markdown(f"**À payer (emballages) ≈ {money(option['package_total'])}**")
+        if option["missing"]:
+            st.warning(f"Introuvable : {', '.join(option['missing'])}")
+
+    # Right: the map (red = you, green = stores)
+    with right:
+        shopping_map = eg.show_map(st.session_state.latitude, st.session_state.longitude,
+                                   option, st.session_state.nearby_stores)
+        st.iframe(shopping_map._repr_html_(), height=380)  # the folium map as a small web page
+        st.caption("Rouge : vous · vert : vos épiceries · © les contributeurs d'OpenStreetMap")
+
+    # Step 11 — the AI explanation (asked only once, then remembered)
+    if "explanation" not in st.session_state:
+        try:
+            with st.spinner("L'IA rédige un résumé…"):
+                st.session_state.explanation = eg.explain_result(letter, st.session_state.options, language="French")
+        except Exception as problem:
+            st.session_state.explanation = None
+            show_error(problem)
+    if st.session_state.explanation:
+        st.success(f"✨ {no_math(st.session_state.explanation)}  \n*— écrit par l'IA*")
+
+    if st.button("🔄 Nouvelle recherche", type="primary"):
+        new_search()
+
+
+# =====================================================================
+# Footer (every screen): disclaimer + credits
+# =====================================================================
+
+st.divider()
+st.caption(f"ℹ️ {DISCLAIMER}")
+st.caption("Prix : [épiceries.ca](https://epiceries.ca) · Codes postaux : [GeoNames](https://www.geonames.org) (CC-BY 4.0) · "
+           f"Cartes : © les contributeurs d'OpenStreetMap · IA : {eg.AI_NAME}")
+if eg.STORES_PROVIDER == "file" and eg.stores_file_date():
+    # The stores come from our file: say how recent it is
+    st.caption(f"Liste des épiceries : données OpenStreetMap (ODbL) du {eg.stores_file_date()}")
