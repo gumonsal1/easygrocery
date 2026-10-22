@@ -1,0 +1,14 @@
+# Theme of the EasyGrocery website (colors of the approved mockup, "market green")
+[theme]
+base = "light"
+primaryColor = "#0F6E56"             # main green: buttons, selected pills, progress bar
+backgroundColor = "#FFFFFF"          # page
+secondaryBackgroundColor = "#F1F7F4" # light green-gray: inputs, cards
+textColor = "#1F2A24"
+borderColor = "#D9E5DF"
+baseRadius = "large"                 # rounded corners everywhere
+buttonRadius = "full"                # pill-shaped buttons
+font = "sans-serif"
+
+[server]
+headless = true                      # do not try to open a browser by itself
