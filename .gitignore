@@ -1,0 +1,16 @@
+# Files that must NOT go to GitHub
+
+# Secret keys (never in files, but just in case)
+.streamlit/secrets.toml
+.env
+
+# Files made automatically by Python / Jupyter / Word
+__pycache__/
+.ipynb_checkpoints/
+~$*
+
+# Generated each time the site shows a map
+easygrocery_map.html
+
+# Local settings of Claude Code
+.claude/
