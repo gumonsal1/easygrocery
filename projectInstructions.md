@@ -379,6 +379,10 @@ How to open the notebook in Colab: go to https://colab.research.google.com → *
 | 18c | Website: `easygrocery.py` + `app.py` + `.streamlit/config.toml` (Streamlit 1.66, French) | ✅ Written; 4 screens tested with Streamlit AppTest (AI replaced by fixed answers); screen 1 checked in the browser (desktop + mobile) |
 | 18d | Full website test with AI (~6 Gemini requests) | ⏳ When quota / paid API |
 | 19 | Publish online: GitHub repo `gumonsal1/easygrocery` (**private**) + Streamlit Community Cloud → **https://easygrocery.streamlit.app** (private: "Make this app public" OFF, viewers invited by email; key `easygrocery-web` in Streamlit Secrets) | ✅ Done 2026-10-22 — first online search worked (IGA, approximate address shown) |
+| 20 | Name shown to users = **EpicerIA**; back buttons between screens; Git set up in the folder (Claude pushes only with Gustavo's OK) | ✅ Done 2026-10-24 (commit `575c0c1`) |
+| 21 | **Pending:** J8E 2X5 (Mont-Tremblant) — better "no store" message suggesting a bigger radius, and/or GeoNames full postal codes (`CA_full`, needs Gustavo's OK to download) | ⏳ To decide |
+| 22 | **Pending (optional):** security — max list size, max searches per session, escape product names from épiceries.ca on screen 4, check AI explanation numbers | ⏳ To decide |
+| 23 | **Pending (optional):** `*.docx` in `.gitignore`; update README / Word doc / notebook to the name EpicerIA; refresh stores file by hand (`py update_stores.py`) when asked | ⏳ To decide |
 
 ---
 

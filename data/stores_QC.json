@@ -1,5 +1,5 @@
 {
- "updated": "2026-10-22",
+ "updated": "2026-10-27",
  "source": "© OpenStreetMap contributors (ODbL)",
  "stores": [
   {
@@ -5452,8 +5452,8 @@
    "chain": "iga",
    "name": "IGA",
    "address": "address not available",
-   "latitude": 46.8262484,
-   "longitude": -71.2273024
+   "latitude": 46.8262474,
+   "longitude": -71.2273656
   },
   {
    "chain": "maxi",
