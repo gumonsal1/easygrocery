@@ -652,6 +652,33 @@ def calculate_options(price_table, store_distances):
     }
 
 
+def rank_single_stores(price_table, store_distances):
+    """"Trajet unique": what the list costs in each nearby store, best store first.
+
+    Each store is returned in the same shape as an option (so the list and the map work the same).
+    "missing_here" = products sold elsewhere but not in this store; those stores come last.
+    """
+    available = [word for word, row in price_table.items() if any(p is not None for p in row.values())]
+    ranking = []
+    for chain in store_distances:
+        items = {word: (chain, price_table[word][chain]) for word in available
+                 if price_table[word].get(chain) is not None}
+        if not items:
+            continue  # this store has none of the products
+        ranking.append({
+            "stores": [chain],
+            "items": items,
+            "total": round(sum(reference_cost(p) for c, p in items.values()), 2),
+            "package_total": round(sum(p["price"] for c, p in items.values()), 2),
+            "distance_km": store_distances[chain],
+            "missing": [word for word in price_table if word not in items],
+            "missing_here": [word for word in available if word not in items],
+        })
+    # Complete stores first; then cheaper; then closer
+    ranking.sort(key=lambda option: (len(option["missing_here"]), option["total"], option["distance_km"]))
+    return ranking
+
+
 def store_names(option):
     """Return the stores of an option as text, e.g. "IGA + Provigo"."""
     return " + ".join(CHAIN_NAMES[chain] for chain in option["stores"])
@@ -712,7 +739,9 @@ def explain_result(chosen_letter, options, language="English"):
     option = options[chosen_letter]
 
     # Everything the AI needs, as simple text (all numbers come from Step 8)
-    facts = [f"Chosen option: {chosen_letter}, stores: {store_names(option)}, "
+    # "U" = "trajet unique": the shopper chose one store from the ranking (not an option A/B/C)
+    chosen_name = "one single store, chosen by the shopper" if chosen_letter == "U" else chosen_letter
+    facts = [f"Chosen option: {chosen_name}, stores: {store_names(option)}, "
              f"total distance {option['distance_km']} km."]
     for search_word, (chain, product) in option["items"].items():
         facts.append(f"- {product['kind']} at {CHAIN_NAMES[chain]}: {product['name']}, "
@@ -721,7 +750,13 @@ def explain_result(chosen_letter, options, language="English"):
     if options["A"] is not None and chosen_letter != "A":
         saving = options["A"]["total"] - option["total"]
         facts.append(f"Best single store ({store_names(options['A'])}) same-quantity total: "
-                     f"${options['A']['total']:.2f}. Saving: ${saving:.2f}.")
+                     f"${options['A']['total']:.2f}.")
+        if saving > 0:
+            facts.append(f"Saving: ${saving:.2f}.")
+        elif saving < 0:  # possible with "U": the shopper may prefer a store that is not the cheapest
+            facts.append(f"This store costs ${-saving:.2f} more than the best single store.")
+        else:
+            facts.append("This is the best single store.")
     if option["missing"]:
         facts.append(f"Not found: {', '.join(option['missing'])}.")
 

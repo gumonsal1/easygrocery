@@ -1,9 +1,10 @@
 # app.py — the EpicerIA website (Streamlit), in French (project first called "EasyGrocery")
 #
 # What: the 4 screens of the approved mockup:
-#   1. "Accueil"      — the 3 inputs (postal code, radius, grocery list)
+#   1. "Accueil"      — the inputs (postal code, radius, trip type, grocery list)
 #   2. "Précisions"   — which kind of each product (all questions on one screen)
-#   3. "Vos 3 options" — options A, B, C as cards
+#   3. "Vos 3 options" — options A, B, C as cards ("trajet multiple")
+#      or "Vos magasins" — every nearby store, best first ("trajet unique")
 #   4. "Votre liste"  — shopping list per store + map + AI explanation
 # How:  all the logic comes from easygrocery.py (import easygrocery as eg).
 #       This file only shows screens and remembers the results.
@@ -45,9 +46,12 @@ DISCLAIMER = (
     f"{APP_NAME} n'est affilié à aucune épicerie."
 )
 
-OPTION_TITLES = {"A": "Un seul magasin", "B": "Le moins cher", "C": "Équilibré (2 magasins max)"}
+OPTION_TITLES = {"A": "Un seul magasin", "B": "Le moins cher", "C": "Équilibré (2 magasins max)",
+                 "U": "Trajet unique"}  # "U" = the store chosen on the "Vos magasins" screen
+TRIP_TYPES = {"multiple": "🗺️ Trajet multiple (jusqu'à 3 magasins)", "unique": "🏪 Trajet unique (1 magasin)"}
 STEP_NAMES = {"form": (1, "Accueil"), "clarify": (2, "Précisions"),
-              "options": (3, "Vos 3 options"), "result": (4, "Votre liste et la carte")}
+              "options": (3, "Vos 3 options"), "stores": (3, "Vos magasins"),
+              "result": (4, "Votre liste et la carte")}
 
 # A little CSS for the "modern" look of the mockup (big prices, small grey notes)
 st.markdown("""
@@ -159,6 +163,8 @@ if stage == "form":
         postal_code_text = left.text_input("📍 Code postal", placeholder="H2X 1Y4")
         radius = right.pills("📏 Rayon", [2, 5, 10], default=5, required=True,
                              format_func=lambda value: f"{value} km")
+        trip = st.pills("🚗 Type de trajet", list(TRIP_TYPES), default="multiple", required=True,
+                        format_func=TRIP_TYPES.get)
         grocery_text = st.text_area("📝 Votre liste (français, anglais ou texte libre)",
                                     placeholder="épinards, tomates")
         submitted = st.form_submit_button("🔍 Trouver les meilleurs prix", type="primary")
@@ -203,7 +209,7 @@ if stage == "form":
 
             # Save everything (the page will be drawn again)
             st.session_state.update(
-                postal_code=postal_code, grocery_list=grocery_list, radius_km=radius_km,
+                postal_code=postal_code, grocery_list=grocery_list, radius_km=radius_km, trip=trip,
                 latitude=latitude, longitude=longitude, nearby_stores=nearby_stores,
                 nearby_chains=nearby_chains, search_results=search_results, kinds_per_word=kinds_per_word,
             )
@@ -252,8 +258,11 @@ elif stage == "clarify":
                 # Step 8 — options A, B, C (math)
                 store_distances = {s["chain"]: s["distance_km"] for s in st.session_state.nearby_stores}
                 options = eg.calculate_options(price_table, store_distances)
-            st.session_state.update(user_choices=choices, price_table=price_table, options=options)
-            go_to("options")
+                # "Trajet unique": also the cost in each store, to choose one (math only, no AI)
+                ranking = eg.rank_single_stores(price_table, store_distances)
+            st.session_state.update(user_choices=choices, price_table=price_table, options=options,
+                                    ranking=ranking)
+            go_to("stores" if st.session_state.trip == "unique" else "options")
         except Exception as problem:
             show_error(problem)
 
@@ -304,6 +313,51 @@ elif stage == "options":
 
 
 # =====================================================================
+# Screen 3 (trajet unique) — Vos magasins: every nearby store, best first
+# =====================================================================
+
+elif stage == "stores":
+    ranking = st.session_state.ranking
+    best_single = st.session_state.options["A"]  # cheapest store that has the whole list (or None)
+
+    st.markdown("Un seul arrêt : voici ce que coûte votre liste dans chaque épicerie à proximité.")
+    for position, option in enumerate(ranking):
+        chain = option["stores"][0]
+        is_best = best_single is not None and option["stores"] == best_single["stores"]
+        with st.container(border=True):
+            left, middle, right = st.columns([3, 2, 1.3], vertical_alignment="center")
+            trophy = "🏆 " if is_best else ""
+            left.markdown(f"**{trophy}{eg.CHAIN_NAMES[chain]}**  \n"
+                          f"<span class='eg-note'>{km(option['distance_km'])}</span>", unsafe_allow_html=True)
+            middle.markdown(f'<p class="eg-price" style="font-size:1.5rem">{money(option["total"])}</p>',
+                            unsafe_allow_html=True)
+            if best_single is not None and not is_best and not option["missing_here"]:
+                extra = option["total"] - best_single["total"]
+                middle.markdown(f'<span class="eg-note">+{money(extra)} par rapport au moins cher</span>',
+                                unsafe_allow_html=True)
+            if option["missing_here"]:
+                middle.markdown(f"<span class='eg-note'>⚠️ Il manque ici : {', '.join(option['missing_here'])}</span>",
+                                unsafe_allow_html=True)
+            if right.button("Choisir", key=f"choose_store_{chain}", type="primary" if is_best else "secondary"):
+                st.session_state.chosen_letter = "U"
+                st.session_state.options["U"] = option
+                go_to("result")
+
+    st.markdown('<p class="eg-note">⚖️ Prix pour 1 kg / 1 L / 1 unité de chaque produit, '
+                "pour comparer équitablement. Le prix des emballages est dans le détail.</p>",
+                unsafe_allow_html=True)
+    if ranking and ranking[0]["missing"] != ranking[0]["missing_here"]:
+        # Products missing in every store (the same list for all stores)
+        everywhere = [w for w in ranking[0]["missing"] if w not in ranking[0]["missing_here"]]
+        st.warning(f"Introuvable dans les épiceries à proximité : {', '.join(everywhere)}")
+    left, right = st.columns(2)
+    if left.button("← Modifier les précisions", key="back_clarify_stores"):
+        go_to("clarify")
+    if right.button("🔄 Nouvelle recherche", key="new_search_stores"):
+        new_search()
+
+
+# =====================================================================
 # Screen 4 — Votre liste et la carte
 # =====================================================================
 
@@ -324,7 +378,10 @@ elif stage == "result":
                 store["address"] = found
                 store["approximate_address"] = True
 
-    st.subheader(f"Option {letter} · {OPTION_TITLES[letter]} · {eg.store_names(option)}")
+    if letter == "U":
+        st.subheader(f"{OPTION_TITLES[letter]} · {eg.store_names(option)}")
+    else:
+        st.subheader(f"Option {letter} · {OPTION_TITLES[letter]} · {eg.store_names(option)}")
     left, right = st.columns(2)
 
     # Left: what to buy in each store
@@ -365,9 +422,10 @@ elif stage == "result":
 
     # Navigation: back to the 3 options (free, nothing is searched again) or start again
     left, right = st.columns(2)
-    if left.button("← Revenir aux 3 options"):
+    back_to = "stores" if letter == "U" else "options"
+    if left.button("← Revenir aux magasins" if letter == "U" else "← Revenir aux 3 options"):
         st.session_state.pop("explanation", None)  # the explanation belongs to this option: ask again for the next one
-        go_to("options")
+        go_to(back_to)
     if right.button("🔄 Nouvelle recherche", type="primary", key="new_search_result"):
         new_search()
 
