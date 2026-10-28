@@ -14,6 +14,7 @@
 # So every result (and every AI answer!) is saved in st.session_state,
 # otherwise we would call épiceries.ca and Gemini again at each click.
 
+import html
 import os
 
 import streamlit as st
@@ -262,7 +263,7 @@ elif stage == "clarify":
                 ranking = eg.rank_single_stores(price_table, store_distances)
             st.session_state.update(user_choices=choices, price_table=price_table, options=options,
                                     ranking=ranking)
-            go_to("stores" if st.session_state.trip == "unique" else "options")
+            go_to("stores" if st.session_state.get("trip") == "unique" else "options")
         except Exception as problem:
             show_error(problem)
 
@@ -321,26 +322,38 @@ elif stage == "stores":
     best_single = st.session_state.options["A"]  # cheapest store that has the whole list (or None)
 
     st.markdown("Un seul arrêt : voici ce que coûte votre liste dans chaque épicerie à proximité.")
-    for position, option in enumerate(ranking):
+    incomplete_title_shown = False
+    for option in ranking:
         chain = option["stores"][0]
+        missing_here = option["missing_here"]  # products sold in other stores, not in this one
+        if missing_here and not incomplete_title_shown:
+            # The ranking puts these stores last: their total is for fewer products
+            st.caption("Ces épiceries n'ont pas toute votre liste :")
+            incomplete_title_shown = True
         is_best = best_single is not None and option["stores"] == best_single["stores"]
         with st.container(border=True):
             left, middle, right = st.columns([3, 2, 1.3], vertical_alignment="center")
             trophy = "🏆 " if is_best else ""
             left.markdown(f"**{trophy}{eg.CHAIN_NAMES[chain]}**  \n"
                           f"<span class='eg-note'>{km(option['distance_km'])}</span>", unsafe_allow_html=True)
-            middle.markdown(f'<p class="eg-price" style="font-size:1.5rem">{money(option["total"])}</p>',
-                            unsafe_allow_html=True)
-            if best_single is not None and not is_best and not option["missing_here"]:
-                extra = option["total"] - best_single["total"]
-                middle.markdown(f'<span class="eg-note">+{money(extra)} par rapport au moins cher</span>',
+            if missing_here:
+                # Fewer products → a lower total: shown small, so it does not look cheaper
+                found = len(option["items"])
+                wanted = found + len(missing_here)
+                middle.markdown(f'<p class="eg-label">{money(option["total"])} pour {found} '
+                                f'{"produit" if found == 1 else "produits"} sur {wanted}</p>'
+                                f"<span class='eg-note'>⚠️ Il manque ici : {html.escape(', '.join(missing_here))}</span>",
                                 unsafe_allow_html=True)
-            if option["missing_here"]:
-                middle.markdown(f"<span class='eg-note'>⚠️ Il manque ici : {', '.join(option['missing_here'])}</span>",
+            else:
+                middle.markdown(f'<p class="eg-price" style="font-size:1.5rem">{money(option["total"])}</p>',
                                 unsafe_allow_html=True)
+                if best_single is not None and not is_best:
+                    extra = round(option["total"] - best_single["total"], 2)
+                    note = f"+{money(extra)} par rapport au moins cher" if extra > 0 else "même prix que le moins cher"
+                    middle.markdown(f'<span class="eg-note">{note}</span>', unsafe_allow_html=True)
             if right.button("Choisir", key=f"choose_store_{chain}", type="primary" if is_best else "secondary"):
                 st.session_state.chosen_letter = "U"
-                st.session_state.options["U"] = option
+                st.session_state.chosen_store = option  # kept apart from the options A, B, C
                 go_to("result")
 
     st.markdown('<p class="eg-note">⚖️ Prix pour 1 kg / 1 L / 1 unité de chaque produit, '
@@ -363,7 +376,9 @@ elif stage == "stores":
 
 elif stage == "result":
     letter = st.session_state.chosen_letter
-    option = st.session_state.options[letter]
+    # "U" = the store chosen on "Vos magasins" (trajet unique), added to a copy of the options A, B, C
+    options = {**st.session_state.options, "U": st.session_state.get("chosen_store")}
+    option = options[letter]
     stores_by_chain = {s["chain"]: s for s in st.session_state.nearby_stores}
 
     # Stores without an address in OpenStreetMap: find the nearest address (only for the stores to visit)
@@ -399,8 +414,13 @@ elif stage == "result":
                                 f"<span class='eg-note'>{product['kind']} · "
                                 f"{money(product['unit_price'])}/{product['unit']}</span>", unsafe_allow_html=True)
         st.markdown(f"**À payer (emballages) ≈ {money(option['package_total'])}**")
-        if option["missing"]:
-            st.warning(f"Introuvable : {', '.join(option['missing'])}")
+        missing_here = option.get("missing_here", [])  # only "trajet unique": sold elsewhere, not here
+        if missing_here:
+            st.warning(f"Pas dans ce magasin : {', '.join(missing_here)} "
+                       "(disponible dans d'autres épiceries à proximité)")
+        not_found = [word for word in option["missing"] if word not in missing_here]
+        if not_found:
+            st.warning(f"Introuvable : {', '.join(not_found)}")
 
     # Right: the map (red = you, green = stores)
     with right:
@@ -413,7 +433,7 @@ elif stage == "result":
     if "explanation" not in st.session_state:
         try:
             with st.spinner("L'IA rédige un résumé…"):
-                st.session_state.explanation = eg.explain_result(letter, st.session_state.options, language="French")
+                st.session_state.explanation = eg.explain_result(letter, options, language="French")
         except Exception as problem:
             st.session_state.explanation = None
             show_error(problem)

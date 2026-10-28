@@ -653,7 +653,7 @@ def calculate_options(price_table, store_distances):
 
 
 def rank_single_stores(price_table, store_distances):
-    """"Trajet unique": what the list costs in each nearby store, best store first.
+    """Trajet unique: what the list costs in each nearby store, best store first.
 
     Each store is returned in the same shape as an option (so the list and the map work the same).
     "missing_here" = products sold elsewhere but not in this store; those stores come last.
@@ -674,8 +674,11 @@ def rank_single_stores(price_table, store_distances):
             "missing": [word for word in price_table if word not in items],
             "missing_here": [word for word in available if word not in items],
         })
-    # Complete stores first; then cheaper; then closer
-    ranking.sort(key=lambda option: (len(option["missing_here"]), option["total"], option["distance_km"]))
+    # Complete stores first: cheaper, then closer. Stores with missing products come last:
+    # their total is for fewer products (not comparable), so → fewest missing, then closer.
+    ranking.sort(key=lambda option: (len(option["missing_here"]),
+                                     0 if option["missing_here"] else option["total"],
+                                     option["distance_km"]))
     return ranking
 
 
@@ -747,7 +750,14 @@ def explain_result(chosen_letter, options, language="English"):
         facts.append(f"- {product['kind']} at {CHAIN_NAMES[chain]}: {product['name']}, "
                      f"${product['price']:.2f} (${product['unit_price']:.2f}/{product['unit']})")
     facts.append(f"Same-quantity total: ${option['total']:.2f}. Packages total: ${option['package_total']:.2f}.")
-    if options["A"] is not None and chosen_letter != "A":
+    missing_here = option.get("missing_here", [])  # only "U": products this store does not sell
+    if missing_here:
+        # Its total is for fewer products: a "saving" compared with a complete store would be false
+        facts.append(f"This store does not sell: {', '.join(missing_here)} (other nearby stores do). "
+                     "Its total is for fewer products, so do not compare its price with other stores.")
+    elif options["A"] is not None and option["stores"] == options["A"]["stores"]:
+        facts.append("This is the best single store.")  # same stores as option A: nothing to compare
+    elif options["A"] is not None and chosen_letter != "A":
         saving = options["A"]["total"] - option["total"]
         facts.append(f"Best single store ({store_names(options['A'])}) same-quantity total: "
                      f"${options['A']['total']:.2f}.")
@@ -756,9 +766,10 @@ def explain_result(chosen_letter, options, language="English"):
         elif saving < 0:  # possible with "U": the shopper may prefer a store that is not the cheapest
             facts.append(f"This store costs ${-saving:.2f} more than the best single store.")
         else:
-            facts.append("This is the best single store.")
-    if option["missing"]:
-        facts.append(f"Not found: {', '.join(option['missing'])}.")
+            facts.append("Same total as the best single store.")
+    not_found = [word for word in option["missing"] if word not in missing_here]
+    if not_found:
+        facts.append(f"Not found in any nearby store: {', '.join(not_found)}.")
 
     # Same instructions, in the language asked (the website uses French); plain text answer
     text = ask_ai("explain", EXPLAIN_INSTRUCTIONS.replace("English", language), "\n".join(facts))
