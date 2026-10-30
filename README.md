@@ -16,21 +16,24 @@ Projet universitaire — HEC Montréal, cours TECH 60711 (automne 2026).
 
 ## 1. Ce que fait l'application
 
-**3 entrées (ni plus, ni moins) :**
+**3 entrées, plus un choix :**
 
 | Entrée | Exemple |
 |---|---|
 | Code postal | `H2X 1Y4` |
 | Liste d'épicerie (français, anglais ou texte libre) | `épinards, tomates` |
 | Rayon en km | `5` |
+| Type de trajet (choix ajouté le 27 octobre 2026) | *Trajet multiple* (par défaut, jusqu'à 3 magasins) ou *Trajet unique* (1 magasin) |
 
-**Sortie : les 3 options d'achat.** L'utilisateur choisit A, B ou C :
+**Sortie en trajet multiple : les 3 options d'achat.** L'utilisateur choisit A, B ou C :
 
 | Option | Nom | Signification |
 |---|---|---|
 | **A** | Un seul magasin | Le magasin qui a **toute la liste** au plus bas total |
 | **B** | Le moins cher | Chaque produit là où il est le moins cher (jusqu'à `MAX_STORES` = 3 magasins) |
 | **C** | Équilibré | Le meilleur total avec **au plus 2 magasins** |
+
+**Sortie en trajet unique : « Vos magasins ».** Chaque épicerie à proximité avec le coût de la liste chez elle, la moins chère d'abord ; celles où il manque un produit sont à la fin (« Il manque ici »). L'utilisateur choisit un magasin.
 
 Ensuite, l'application affiche la **liste détaillée** (quel produit, dans quel magasin, à quel prix), une **carte** des magasins et une courte **explication** écrite par l'IA.
 
@@ -47,20 +50,20 @@ Option C – équilibré : IGA + Provigo ..... 10,20 $  (économie de 9,30 $)
 
 ## 2. Comment ça fonctionne — approche hybride
 
-**Notre code Python** fait tout ce qui doit être exact (localisation, magasins, prix, calculs). **L'IA (Google Gemini)** fait seulement les tâches de langage. **Les prix viennent toujours d'épiceries.ca, jamais de l'IA.**
+**Notre code Python** fait tout ce qui doit être exact (localisation, magasins, prix, calculs). **L'IA** (Claude Haiku 5.5 sur le site web, Google Gemini dans le notebook) fait seulement les tâches de langage. **Les prix viennent toujours d'épiceries.ca, jamais de l'IA.**
 
 | Étape | Qui | Ce qui se passe |
 |---|---|---|
 | 1. Lire les 3 entrées | Notre code | Vérifie et nettoie le code postal, la liste, le rayon |
 | 2. Code postal → coordonnées | Notre code → **fichier GeoNames** (sur notre ordinateur) | `J3Y 5E8` → centre de la zone `J3Y` (45,491, -73,399) |
-| 3. Magasins à proximité | Notre code → **Overpass** (OpenStreetMap) | Le Maxi, IGA, Super C, Metro, Provigo et Walmart le plus proche de chaque chaîne |
-| 4. Comprendre la liste | **IA (Gemini)** | « I need spinach and tomatoes » → `épinards`, `tomates` |
-| 5. Chercher les produits | Notre code → **épiceries.ca** | Tous les produits trouvés dans chaque chaîne |
-| 6. Clarifier avec l'utilisateur | **IA** + notre code | « tomates » → Roma ? cerises ? en conserve ? (toutes les questions sur un seul écran) |
-| 7. Choisir le produit équivalent | **IA** + notre code | L'IA trouve les bons produits ; notre code garde le meilleur prix unitaire par chaîne |
-| 8. Calculer les options A, B, C | Notre code (mathématiques, **sans IA**) | Teste tous les groupes de magasins possibles |
-| 9. Afficher les options | Notre code | L'utilisateur choisit A, B ou C |
-| 10. Liste détaillée + carte | Notre code → **Folium** | Carte interactive (OpenStreetMap) |
+| 3. Magasins à proximité | Notre code → **OpenStreetMap** (site web : fichier `data/stores_QC.json` ; notebook : Overpass) | Le Maxi, IGA, Super C, Metro, Provigo et Walmart le plus proche de chaque chaîne |
+| 4. Comprendre la liste | **IA** | « I need spinach and organic 2% milk » → `épinards` ; `lait 2%` + précision `biologique` |
+| 5. Chercher les produits | Notre code → **épiceries.ca** | Une seule recherche par produit, dans toutes les chaînes à la fois (orthographes `2%` / `2 %` et `œufs` / `oeufs` ; aussi `lait bio` si on demande du biologique) |
+| 6. Clarifier avec l'utilisateur | **IA** + notre code | « tomates » → Roma ? cerises ? en conserve ? (toutes les questions sur un seul écran ; le type demandé, ex. « biologique », est déjà choisi) |
+| 7. Choisir le produit équivalent | **IA** + notre code | L'IA trouve les bons produits ; notre code lit le **dernier prix de chaque chaîne** (détail du produit sur épiceries.ca) et garde le meilleur prix unitaire par chaîne |
+| 8. Calculer les options A, B, C | Notre code (mathématiques, **sans IA**) | Teste tous les groupes de magasins possibles ; calcule aussi le coût de la liste dans chaque magasin (trajet unique) |
+| 9. Afficher les options | Notre code | L'utilisateur choisit A, B ou C, ou un magasin de « Vos magasins » (trajet unique) |
+| 10. Liste détaillée + carte | Notre code → **Folium** | Pour chaque produit : marque, date du prix et « en rabais » ; carte interactive (OpenStreetMap) |
 | 11. Explication amicale | **IA** | 2-3 phrases qui expliquent nos chiffres (l'IA ne calcule rien) |
 
 ---
@@ -99,7 +102,7 @@ Exécuter les cellules de haut en bas (Maj + Entrée), ou seulement la **Partie 
 py -m pip install streamlit
 py -m streamlit run app.py
 ```
-Puis ouvrir http://localhost:8501 dans le navigateur. Le site a 4 écrans : accueil (les 3 entrées), précisions, les 3 options, la liste et la carte.
+Puis ouvrir http://localhost:8501 dans le navigateur. Le site a 4 écrans : accueil (les entrées), précisions, « Vos 3 options » (trajet multiple) ou « Vos magasins » (trajet unique), puis la liste et la carte.
 
 ---
 
@@ -109,9 +112,11 @@ Puis ouvrir http://localhost:8501 dans le navigateur. Le site a 4 écrans : accu
 |---|---|---|
 | Langage | Python | Le plus simple à lire pour des débutants |
 | Données de prix | épiceries.ca (gratuit, sans clé) | Seule source ouverte avec les prix des grandes chaînes du Québec |
+| Prix comparé | Le **dernier prix relevé dans chaque chaîne** (détail du produit d'épiceries.ca) ; les prix relevés il y a plus de 30 jours ne sont pas comparés | La recherche d'épiceries.ca montre un seul prix par produit, parfois un rabais terminé (29 octobre 2026 : lait chez IGA affiché 6,99 $, prix actuel 8,79 $) |
+| Vitesse | Une seule recherche dans toutes les chaînes ; les appels à l'IA en même temps ; réponses d'épiceries.ca et de l'IA gardées **24 h** | 1er clic : environ 8 s pour 3 produits (avant : environ 49 s). La même recherche refaite dans les 24 h est presque instantanée et ne coûte rien |
 | Code postal | Fichier GeoNames (`LOCATION_PROVIDER = "geonames"`) : centre de la zone des 3 premiers caractères | Gratuit, sans internet, sans limite. Nominatim ne trouvait pas plusieurs codes (ex. `J3Y 5E8`) et la version gratuite de geocoder.ca nous a bloqués après quelques essais. Les deux restent disponibles, et Google Maps pourra être ajouté plus tard |
-| Magasins à proximité | Overpass (OpenStreetMap) | Gratuit, sans clé, sans carte de crédit |
-| IA (site web) | **Claude Haiku 5.5** (Anthropic) pour les 4 étapes avec IA | Meilleure qualité à l'étape 7 lors de nos tests, pas de saturation. Payant avec crédit prépayé (sans recharge automatique) : environ 0,5 ¢ par recherche de 2 produits. Les versions gratuites testées avant posaient problème (Gemini : 20 requêtes/jour et souvent saturé ; Groq : 8 000 jetons/minute, trop peu pour l'étape 7). Gemini et Groq restent configurables par étape (`AI_PROVIDER`). Le notebook utilise Gemini |
+| Magasins à proximité | Site web : fichier `data/stores_QC.json`, les 858 épiceries des 6 chaînes au Québec, téléchargées d'OpenStreetMap avec `update_stores.py` (à la main ; dernière fois le 27 octobre 2026). Notebook : Overpass (OpenStreetMap) à chaque recherche | Gratuit, sans clé. Le fichier ne dépend pas d'internet et n'est jamais « occupé » : l'étape 3 prend environ 0,25 s, contre jusqu'à 48 s avec Overpass |
+| IA (site web) | **Claude Haiku 5.5** (Anthropic) pour les 4 étapes avec IA | Meilleure qualité à l'étape 7 lors de nos tests, pas de saturation. Payant avec crédit prépayé (sans recharge automatique) : environ 0,6 ¢ par recherche de 3 produits (29 octobre 2026). Les versions gratuites testées avant posaient problème (Gemini : 20 requêtes/jour et souvent saturé ; Groq : 8 000 jetons/minute, trop peu pour l'étape 7). Gemini et Groq restent configurables par étape (`AI_PROVIDER`). Le notebook utilise Gemini |
 | Comparer les quantités | **Prix unitaire** (par 100 g, 100 ml ou unité) | 200 g à 15 $ est meilleur que 100 g à 10 $ ; on compare seulement des unités identiques |
 | Total des options | Coût de la **même quantité** (1 kg / 1 L / 1 unité de chaque produit) + total des emballages | Comparaison juste + idée de ce qu'on paie à la caisse |
 | Option C | Meilleur total avec au plus 2 magasins | Simple à expliquer |
@@ -124,15 +129,17 @@ Le détail de toutes les décisions est dans `projectInstructions.md`.
 ## 5. Limites connues
 
 - **Prix par chaîne, pas par succursale :** épiceries.ca donne un prix par chaîne ; on suppose qu'il est le même dans toutes les succursales.
-- **Super C :** épiceries.ca ne contient actuellement aucun produit Super C ; cette chaîne n'est donc jamais comparée.
+- **Super C :** les derniers prix Super C d'épiceries.ca datent du 29 août 2026. Les prix de plus de 30 jours ne sont pas comparés : Super C est donc exclu pour le moment, et le site l'indique (« ⏳ Non comparé »).
 - **Adresses manquantes :** certains magasins n'ont pas d'adresse dans OpenStreetMap (le point sur la carte reste exact).
-- **Recherche par mots :** épiceries.ca cherche les lettres exactes (`œufs` ≠ `oeufs`) ; on cherche les deux orthographes.
+- **Recherche par mots :** épiceries.ca cherche les lettres exactes, dans l'ordre (`œufs` ≠ `oeufs`, `2%` ≠ `2 %`, et « lait 2% biologique » ne trouve rien). On cherche donc les deux orthographes, et le produit sans ses précisions (`lait 2%`, puis `lait bio`).
+- **Rabais terminés :** un rabais peut avoir pris fin depuis la dernière lecture d'épiceries.ca. La date de chaque prix est affichée dans la liste (« prix relevé le … »).
 - **Unités différentes :** un produit vendu « à l'unité » ne peut pas être comparé à un produit vendu au poids.
-- **IA :** le choix des produits peut varier un peu d'une exécution à l'autre.
-- **Coût et quotas de l'IA :** site web (Claude Haiku 5.5) ≈ 0,5 ¢ par recherche de 2 produits, ≈ 1,3 ¢ pour 5 produits ; il s'arrête quand le crédit prépayé est épuisé. Notebook (Gemini gratuit) : 2 × (nombre de produits) + 2 requêtes, limite de 20 par jour, parfois saturé (erreur 503).
+- **IA :** le choix des produits peut varier un peu d'une exécution à l'autre (29 octobre 2026 : le pain blanc chez IGA est sorti à 4,99 $, puis à 7,99 $). Pendant 24 h, la même liste donne le même résultat (mémoire), sauf si le site redémarre.
+- **Coût et quotas de l'IA :** site web (Claude Haiku 5.5) ≈ 0,6 ¢ par recherche de 3 produits (29 octobre 2026), rien si la même recherche est refaite dans les 24 h ; il s'arrête quand le crédit prépayé est épuisé. Notebook (Gemini gratuit) : 2 × (nombre de produits) + 2 requêtes, limite de 20 par jour, parfois saturé (erreur 503).
 - **Position approximative :** on utilise le centre de la zone des 3 premiers caractères du code postal (ex. `J3Y`). En ville, l'écart est d'environ 0,3 à 2 km ; à la campagne, il peut être plus grand. Les distances aux magasins sont donc approximatives.
-- **Overpass occupé :** le serveur gratuit d'OpenStreetMap répond parfois avec une erreur (502/504) ou lentement (jusqu'à ~50 s) ; il faut alors réessayer une minute plus tard.
-- **Temps :** environ 10 secondes par produit pour la recherche (on respecte la limite de quelques requêtes par seconde d'épiceries.ca).
+- **Liste des épiceries :** le site web utilise une copie d'OpenStreetMap (27 octobre 2026, date affichée en bas du site). Un magasin ouvert ou fermé depuis n'est pas à jour tant qu'on ne relance pas `py update_stores.py` (à la main).
+- **Overpass occupé (notebook et `update_stores.py`) :** le serveur gratuit d'OpenStreetMap répond parfois avec une erreur (502/504) ou lentement (jusqu'à ~50 s) ; il faut alors réessayer une minute plus tard.
+- **Temps (3 produits, mesuré sur notre ordinateur le 29 octobre 2026) :** environ 8 s pour lire la liste et chercher les produits, puis 15 à 18 s pour comparer les prix. Comparer est plus long : on lit le dernier prix de chaque produit dans chaque chaîne, en respectant la limite de quelques requêtes par seconde d'épiceries.ca.
 
 ---
 
