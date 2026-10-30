@@ -35,7 +35,7 @@ Projet universitaire — HEC Montréal, cours TECH 60711 (automne 2026).
 
 **Sortie en trajet unique : « Vos magasins ».** Chaque épicerie à proximité avec le coût de la liste chez elle, la moins chère d'abord ; celles où il manque un produit sont à la fin (« Il manque ici »). L'utilisateur choisit un magasin.
 
-Ensuite, l'application affiche la **liste détaillée** (quel produit, dans quel magasin, à quel prix), une **carte** des magasins et une courte **explication** écrite par l'IA.
+Ensuite, l'application affiche la **liste détaillée** (quel produit, dans quel magasin, à quel prix, avec 2 autres choix dans le même magasin si un produit manque), une **carte** des magasins et une courte **explication** écrite par l'IA.
 
 **Exemple réel (21 octobre 2026, H2X 1Y4, 5 km, « épinards frais » + « tomates rouges ») :**
 
@@ -60,10 +60,10 @@ Option C – équilibré : IGA + Provigo ..... 10,20 $  (économie de 9,30 $)
 | 4. Comprendre la liste | **IA** | « I need spinach and organic 2% milk » → `épinards` ; `lait 2%` + précision `biologique` |
 | 5. Chercher les produits | Notre code → **épiceries.ca** | Une seule recherche par produit, dans toutes les chaînes à la fois (orthographes `2%` / `2 %` et `œufs` / `oeufs` ; aussi `lait bio` si on demande du biologique) |
 | 6. Clarifier avec l'utilisateur | **IA** + notre code | « tomates » → Roma ? cerises ? en conserve ? (toutes les questions sur un seul écran ; le type demandé, ex. « biologique », est déjà choisi) |
-| 7. Choisir le produit équivalent | **IA** + notre code | L'IA trouve les bons produits ; notre code lit le **dernier prix de chaque chaîne** (détail du produit sur épiceries.ca) et garde le meilleur prix unitaire par chaîne |
+| 7. Choisir le produit équivalent | **IA** + notre code | L'IA trouve les bons produits ; notre code lit le **dernier prix de chaque chaîne** (détail du produit sur épiceries.ca) et garde le meilleur prix unitaire par chaîne, plus les 2 suivants (autres choix) |
 | 8. Calculer les options A, B, C | Notre code (mathématiques, **sans IA**) | Teste tous les groupes de magasins possibles ; calcule aussi le coût de la liste dans chaque magasin (trajet unique) |
 | 9. Afficher les options | Notre code | L'utilisateur choisit A, B ou C, ou un magasin de « Vos magasins » (trajet unique) |
-| 10. Liste détaillée + carte | Notre code → **Folium** | Pour chaque produit : marque, date du prix et « en rabais » ; carte interactive (OpenStreetMap) |
+| 10. Liste détaillée + carte | Notre code → **Folium** | Pour chaque produit : marque, date du prix (⚠️ si plus de 7 jours), « en rabais » et 2 autres choix dans le même magasin ; carte interactive (OpenStreetMap) |
 | 11. Explication amicale | **IA** | 2-3 phrases qui expliquent nos chiffres (l'IA ne calcule rien) |
 
 ---
@@ -134,7 +134,7 @@ Le détail de toutes les décisions est dans `projectInstructions.md`.
 - **Adresses manquantes :** certains magasins n'ont pas d'adresse dans OpenStreetMap (le point sur la carte reste exact).
 - **Recherche par mots :** épiceries.ca cherche les lettres exactes, dans l'ordre (`œufs` ≠ `oeufs`, `2%` ≠ `2 %`, et « lait 2% biologique » ne trouve rien). On cherche donc les deux orthographes, et le produit sans ses précisions (`lait 2%`, puis `lait bio`).
 - **Rabais terminés :** un rabais peut avoir pris fin depuis la dernière lecture d'épiceries.ca. La date de chaque prix est affichée dans la liste (« prix relevé le … ») ; un ⚠️ signale les prix relevés il y a plus de 7 jours (« vérifiez le prix et la disponibilité »).
-- **Disponibilité :** épiceries.ca ne dit pas si un produit est en stock. Le site de chaque épicerie montre le prix et la disponibilité du magasin choisi sur ce site (pour IGA, sans magasin choisi : IGA Atwater, à Montréal), pas forcément ceux du magasin près de chez vous. Notre site le rappelle sous le total à payer.
+- **Disponibilité :** épiceries.ca ne dit pas si un produit est en stock. Le site de chaque épicerie montre le prix et la disponibilité du magasin choisi sur ce site (pour IGA, sans magasin choisi : IGA Atwater, à Montréal), pas forcément ceux du magasin près de chez vous. Notre site le rappelle sous le total à payer, et propose pour chaque produit 2 autres choix du même type dans le même magasin (« Si ce produit manque »).
 - **Unités différentes :** un produit vendu « à l'unité » ne peut pas être comparé à un produit vendu au poids.
 - **IA :** le choix des produits peut varier un peu d'une exécution à l'autre (29 octobre 2026 : le pain blanc chez IGA est sorti à 4,99 $, puis à 7,99 $). Pendant 24 h, la même liste donne le même résultat (mémoire), sauf si le site redémarre.
 - **Coût et quotas de l'IA :** site web (Claude Haiku 5.5) ≈ 0,6 ¢ par recherche de 3 produits (29 octobre 2026), rien si la même recherche est refaite dans les 24 h ; il s'arrête quand le crédit prépayé est épuisé. Notebook (Gemini gratuit) : 2 × (nombre de produits) + 2 requêtes, limite de 20 par jour, parfois saturé (erreur 503).

@@ -107,6 +107,15 @@ def days_ago(iso_date):
     return (date.today() - date.fromisoformat(iso_date)).days
 
 
+def brand_and_size(product):
+    """The brand (only if the name does not say it already) and the size, e.g. "Natrel · 2l"."""
+    size = product["size"] or "vendu au poids"
+    brand = product.get("brand") or ""
+    if brand and brand.lower() not in product["name"].lower():
+        return f"{html.escape(brand)} · {size}"
+    return size
+
+
 def old_prices_note():
     """Say which nearby chains are not compared because épiceries.ca has not read them for a long time."""
     old = st.session_state.get("old_price_chains", [])
@@ -438,10 +447,6 @@ elif stage == "result":
                 for word, (item_chain, product) in option["items"].items():
                     if item_chain != chain:
                         continue
-                    size = product["size"] or "vendu au poids"
-                    # Brand only if the name does not say it already (e.g. "Natrel · 2l")
-                    brand = product.get("brand") or ""
-                    brand = f"{html.escape(brand)} · " if brand and brand.lower() not in product["name"].lower() else ""
                     # When épiceries.ca read this price in this chain, and if it is a sale
                     read_on = ""
                     if product.get("date"):
@@ -454,9 +459,20 @@ elif stage == "result":
                         else:
                             read_on = f" · prix relevé le {french_date(product['date'])}"
                     sale = " · en rabais" if product.get("discounted") else ""
-                    st.markdown(f"[{product['name']}]({product['link']}) · {brand}{size} — **{money(product['price'])}**  \n"
+                    # Other products of the same kind in this store, in case this one is missing (2026-10-30)
+                    others = []
+                    for other in product.get("others", []):
+                        old = ""
+                        if other.get("date") and days_ago(other["date"]) > eg.OLD_PRICE_WARNING_DAYS:
+                            old = f", ⚠️ prix du {french_date(other['date'])}"
+                        others.append(f"[{other['name']}]({other['link']}) ({brand_and_size(other)}, "
+                                      f"{money(other['price'])}{old})")
+                    other_choices = (f"  \n<span class='eg-note'>↳ Si ce produit manque : {' ou '.join(others)}</span>"
+                                     if others else "")
+                    st.markdown(f"[{product['name']}]({product['link']}) · {brand_and_size(product)} — "
+                                f"**{money(product['price'])}**  \n"
                                 f"<span class='eg-note'>{product['kind']} · "
-                                f"{money(product['unit_price'])}/{product['unit']}{read_on}{sale}</span>",
+                                f"{money(product['unit_price'])}/{product['unit']}{read_on}{sale}</span>{other_choices}",
                                 unsafe_allow_html=True)
         st.markdown(f"**À payer (emballages) ≈ {money(option['package_total'])}**")
         # The store websites show the price and stock of the store chosen ON THEIR SITE

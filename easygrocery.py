@@ -22,6 +22,8 @@
 #     remembered 24 h (see remembered()).
 #   - 2026-10-30: IGA links fixed (épiceries.ca writes "3.25" where iga.ca needs "3%2E25", see
 #     store_link()); screen 4 warns when a price was read more than OLD_PRICE_WARNING_DAYS ago.
+#     Each best product also has "others": OTHER_CHOICES other products of the same kind in the
+#     same chain, shown on screen 4 in case the best one is missing in the store.
 
 import html                             # to show texts from the internet safely on the map
 import json                             # to read the stores file (data/stores_QC.json)
@@ -80,6 +82,7 @@ EPICERIES_WORKERS = 2                                # requests to épiceries.ca
 CHECKED_PER_PRODUCT = 10                             # Step 7: we ask the latest prices of the 10 cheapest matching products
 MAX_PRICE_AGE_DAYS = 30                              # Step 7: older prices are not compared (Super C: last read 2026-08-29)
 OLD_PRICE_WARNING_DAYS = 7                           # screen 4: a price read longer ago gets a ⚠️ (sale ended? out of stock?)
+OTHER_CHOICES = 2                                    # screen 4: other products of the same kind in the same store (if one is missing)
 CACHE_HOURS = 24                                     # answers of épiceries.ca and of the AI are remembered 24 hours
 MAP_FILE = "easygrocery_map.html"                    # Step 10: the map is also saved here
 
@@ -792,6 +795,8 @@ def pick_matching_products(user_choices, search_results, chains, kinds_per_word=
     """Return (price table, chains with old prices).
 
     price table = {search word: {chain: best product or None}}, with the LATEST price of each chain.
+    Each best product has "others": the next cheapest products of the same kind in the same chain
+    (max OTHER_CHOICES), shown on screen 4 in case the best one is missing in the store.
     chains with old prices = nearby chains that épiceries.ca has not read for MAX_PRICE_AGE_DAYS
     (e.g. ["superc"]): their prices are not compared.
     kinds_per_word = the kinds proposed in Step 6, to tell the AI which ones are NOT wanted.
@@ -830,12 +835,16 @@ def pick_matching_products(user_choices, search_results, chains, kinds_per_word=
     ids = sorted({p["id"] for unit, products in to_check.values() for p in products})
     lines_per_id = dict(zip(ids, run_in_parallel(product_details, ids, EPICERIES_WORKERS)))
 
-    # 4. In each nearby chain, the product with the lowest unit price
+    # 4. In each nearby chain, the product with the lowest unit price (+ the next ones: "others")
     price_table = {}
     recent_chains, old_chains = set(), set()
     for word, (comparison_unit, products) in to_check.items():
-        price_table[word] = {chain: None for chain in chains}  # None = missing in this chain
+        offers = {chain: [] for chain in chains}  # chain → the products of this kind with a recent price there
+        checked_ids = set()  # each product once (the AI could give the same id twice)
         for product in products:
+            if product["id"] in checked_ids:
+                continue
+            checked_ids.add(product["id"])
             for line in lines_per_id[product["id"]]:
                 chain = line["store"]
                 value, unit = read_unit_price(line)
@@ -845,20 +854,28 @@ def pick_matching_products(user_choices, search_results, chains, kinds_per_word=
                     old_chains.add(chain)
                     continue
                 recent_chains.add(chain)
-                best = price_table[word][chain]
-                if best is None or value < best["unit_price"]:
-                    price_table[word][chain] = {
-                        "kind": user_choices[word],
-                        "name": product["name"],
-                        "brand": product["brand"],
-                        "size": product["size"] or line["size"],
-                        "price": line["price"],                   # what you pay for the package
-                        "unit_price": value,                      # what we compare, e.g. 0.44
-                        "unit": unit,                             # e.g. "100g"
-                        "link": store_link(line["link"] or product["link"]),  # the product page in THIS chain
-                        "date": line["date"][:10],                # when épiceries.ca read this price
-                        "discounted": line["discounted"],         # True = on sale
-                    }
+                offers[chain].append({
+                    "kind": user_choices[word],
+                    "name": product["name"],
+                    "brand": product["brand"],
+                    "size": product["size"] or line["size"],
+                    "price": line["price"],                   # what you pay for the package
+                    "unit_price": value,                      # what we compare, e.g. 0.44
+                    "unit": unit,                             # e.g. "100g"
+                    "link": store_link(line["link"] or product["link"]),  # the product page in THIS chain
+                    "date": line["date"][:10],                # when épiceries.ca read this price
+                    "discounted": line["discounted"],         # True = on sale
+                })
+
+        price_table[word] = {}
+        for chain, chain_offers in offers.items():
+            if not chain_offers:
+                price_table[word][chain] = None  # None = missing in this chain
+                continue
+            chain_offers.sort(key=lambda offer: offer["unit_price"])  # cheapest first (same price: first found)
+            best = chain_offers[0]
+            best["others"] = chain_offers[1:OTHER_CHOICES + 1]  # to buy instead if the best one is missing
+            price_table[word][chain] = best
 
     return price_table, sorted(old_chains - recent_chains)
 
