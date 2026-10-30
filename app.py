@@ -16,6 +16,7 @@
 
 import html
 import os
+from datetime import date
 
 import streamlit as st
 
@@ -99,6 +100,11 @@ def french_date(iso_date):
     """French short date: "2026-10-22" → "22 oct."."""
     year, month, day = iso_date.split("-")
     return f"{int(day)} {MONTHS[int(month) - 1]}"
+
+
+def days_ago(iso_date):
+    """How many days ago a date was: "2026-10-22" → 8 (on 2026-10-30)."""
+    return (date.today() - date.fromisoformat(iso_date)).days
 
 
 def old_prices_note():
@@ -437,13 +443,26 @@ elif stage == "result":
                     brand = product.get("brand") or ""
                     brand = f"{html.escape(brand)} · " if brand and brand.lower() not in product["name"].lower() else ""
                     # When épiceries.ca read this price in this chain, and if it is a sale
-                    read_on = f" · prix relevé le {french_date(product['date'])}" if product.get("date") else ""
+                    read_on = ""
+                    if product.get("date"):
+                        age = days_ago(product["date"])
+                        if age > eg.OLD_PRICE_WARNING_DAYS:
+                            # Read more than a week ago: the sale may have ended, or the product may be out of
+                            # stock (test of 2026-10-30: 3 such IGA products were "en rupture de stock")
+                            read_on = (f" · ⚠️ prix relevé le {french_date(product['date'])} (il y a {age} jours) : "
+                                       "vérifiez le prix et la disponibilité")
+                        else:
+                            read_on = f" · prix relevé le {french_date(product['date'])}"
                     sale = " · en rabais" if product.get("discounted") else ""
                     st.markdown(f"[{product['name']}]({product['link']}) · {brand}{size} — **{money(product['price'])}**  \n"
                                 f"<span class='eg-note'>{product['kind']} · "
                                 f"{money(product['unit_price'])}/{product['unit']}{read_on}{sale}</span>",
                                 unsafe_allow_html=True)
         st.markdown(f"**À payer (emballages) ≈ {money(option['package_total'])}**")
+        # The store websites show the price and stock of the store chosen ON THEIR SITE
+        # (test of 2026-10-30: iga.ca said "en rupture de stock" for IGA Atwater, not for the store near the user)
+        st.caption("ℹ️ Sur le site de chaque épicerie, le prix et la disponibilité affichés sont ceux du magasin "
+                   "choisi sur ce site.")
         missing_here = option.get("missing_here", [])  # only "trajet unique": sold elsewhere, not here
         if missing_here:
             st.warning(f"Pas dans ce magasin : {', '.join(missing_here)} "

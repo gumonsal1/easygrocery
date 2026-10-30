@@ -20,6 +20,8 @@
 #     (e.g. "biologique"); Step 5 searches once in all chains; Step 7 takes the LATEST price of each
 #     chain from épiceries.ca's product detail; AI calls run at the same time; answers are
 #     remembered 24 h (see remembered()).
+#   - 2026-10-30: IGA links fixed (épiceries.ca writes "3.25" where iga.ca needs "3%2E25", see
+#     store_link()); screen 4 warns when a price was read more than OLD_PRICE_WARNING_DAYS ago.
 
 import html                             # to show texts from the internet safely on the map
 import json                             # to read the stores file (data/stores_QC.json)
@@ -77,6 +79,7 @@ MAX_RESULTS_PER_SEARCH = 600                         # Step 5: max 6 pages of 10
 EPICERIES_WORKERS = 2                                # requests to épiceries.ca at the same time (their rule: a few per second)
 CHECKED_PER_PRODUCT = 10                             # Step 7: we ask the latest prices of the 10 cheapest matching products
 MAX_PRICE_AGE_DAYS = 30                              # Step 7: older prices are not compared (Super C: last read 2026-08-29)
+OLD_PRICE_WARNING_DAYS = 7                           # screen 4: a price read longer ago gets a ⚠️ (sale ended? out of stock?)
 CACHE_HOURS = 24                                     # answers of épiceries.ca and of the AI are remembered 24 hours
 MAP_FILE = "easygrocery_map.html"                    # Step 10: the map is also saved here
 
@@ -771,6 +774,20 @@ def is_old(line):
     return time.time() - line["timestamp"] > MAX_PRICE_AGE_DAYS * 24 * 3600
 
 
+def store_link(link):
+    """The link to the product page in its chain, written so that the page opens.
+
+    Why (test of 2026-10-30): épiceries.ca writes IGA links with a plain dot, e.g.
+    ".../béatrice-3.25--de-matières-grasses-lait-1-l", and iga.ca answers "Page not found".
+    iga.ca opens the page when the dot is written "%2E" (".../béatrice-3%2E25--de-…").
+    About 7% of IGA links have a dot; the links of the other chains had none.
+    """
+    if not link or not urlparse(link).netloc.endswith("iga.ca"):
+        return link
+    start, product_part = link.rsplit("/", 1)  # the product part is the last one
+    return f"{start}/{product_part.replace('.', '%2E')}"
+
+
 def pick_matching_products(user_choices, search_results, chains, kinds_per_word=None):
     """Return (price table, chains with old prices).
 
@@ -838,7 +855,7 @@ def pick_matching_products(user_choices, search_results, chains, kinds_per_word=
                         "price": line["price"],                   # what you pay for the package
                         "unit_price": value,                      # what we compare, e.g. 0.44
                         "unit": unit,                             # e.g. "100g"
-                        "link": line["link"] or product["link"],  # the product page in THIS chain
+                        "link": store_link(line["link"] or product["link"]),  # the product page in THIS chain
                         "date": line["date"][:10],                # when épiceries.ca read this price
                         "discounted": line["discounted"],         # True = on sale
                     }
