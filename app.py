@@ -92,6 +92,23 @@ def french_address(store):
     return store["address"]
 
 
+MONTHS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]
+
+
+def french_date(iso_date):
+    """French short date: "2026-10-22" → "22 oct."."""
+    year, month, day = iso_date.split("-")
+    return f"{int(day)} {MONTHS[int(month) - 1]}"
+
+
+def old_prices_note():
+    """Say which nearby chains are not compared because épiceries.ca has not read them for a long time."""
+    old = st.session_state.get("old_price_chains", [])
+    if old:
+        names = ", ".join(eg.CHAIN_NAMES[chain] for chain in old)
+        st.caption(f"⏳ Non comparé : {names} (prix d'épiceries.ca vieux de plus de {eg.MAX_PRICE_AGE_DAYS} jours).")
+
+
 def show_error(problem):
     """Show a clear message in French (the functions raise errors in English)."""
     text = str(problem)
@@ -186,33 +203,33 @@ if stage == "form":
                 nearby_stores = eg.find_nearby_stores(latitude, longitude, radius_km)
                 nearby_chains = [store["chain"] for store in nearby_stores]
 
-                # Step 4 — understand the list (AI)
+                # Step 4 — understand the list (AI), e.g.
+                # [{"label": "lait 2% biologique", "search": "lait 2%", "details": ["biologique"]}]
                 st.write("🧠 Lecture de votre liste…")
-                search_words = eg.understand_list(grocery_list)
+                grocery_items = eg.understand_list(grocery_list)
 
-                # Step 5 — search the products (about 10 seconds per product)
-                search_results = {}
-                for word in search_words:
-                    st.write(f"🔎 Recherche de « {word} » dans {len(nearby_chains)} chaînes…")
-                    search_results[word] = eg.search_products(word, nearby_chains)
-                    if not search_results[word]:
-                        raise ValueError(f"aucun produit « {word} » dans les épiceries à proximité.")
+                # Step 5 — search the products in épiceries.ca (all the chains at once)
+                labels = ", ".join(f"« {item['label']} »" for item in grocery_items)
+                st.write(f"🔎 Recherche de {labels} sur épiceries.ca…")
+                search_results = eg.search_all_items(grocery_items)  # label → products
+                for label, products in search_results.items():
+                    if not products:
+                        raise ValueError(f"aucun produit « {label} » sur épiceries.ca.")
 
-                # Step 6 (AI part) — the kinds of each product
+                # Step 6 (AI part) — the kinds of each product (all the products at the same time)
                 st.write("🧺 Préparation des précisions…")
-                kinds_per_word = {}
-                for word in search_words:
-                    kinds = eg.group_variants(word, search_results[word])
+                kinds_per_word, wanted_kinds = eg.group_all_variants(grocery_items, search_results)
+                for label, kinds in kinds_per_word.items():
                     if not kinds:
-                        raise ValueError(f"« {word} » n'a pas été trouvé comme produit (seulement des plats qui en contiennent).")
-                    kinds_per_word[word] = kinds
+                        raise ValueError(f"« {label} » n'a pas été trouvé comme produit (seulement des plats qui en contiennent).")
                 status.update(label="Recherche terminée", state="complete")
 
             # Save everything (the page will be drawn again)
             st.session_state.update(
                 postal_code=postal_code, grocery_list=grocery_list, radius_km=radius_km, trip=trip,
                 latitude=latitude, longitude=longitude, nearby_stores=nearby_stores,
-                nearby_chains=nearby_chains, search_results=search_results, kinds_per_word=kinds_per_word,
+                nearby_chains=nearby_chains, grocery_items=grocery_items, search_results=search_results,
+                kinds_per_word=kinds_per_word, wanted_kinds=wanted_kinds,
             )
             go_to("clarify")
         except Exception as problem:  # any error → clear message, the user can try again
@@ -237,14 +254,18 @@ elif stage == "clarify":
     choices = {}
     with st.container(border=True):
         for word, kinds in st.session_state.kinds_per_word.items():
+            # The kind that matches what the shopper wrote (e.g. "Lait 2 % biologique"); None = not found
+            wanted = st.session_state.wanted_kinds.get(word)
             if len(kinds) == 1:
                 choices[word] = kinds[0]
                 st.markdown(f"**{word}** : {kinds[0]} ✓")
             else:
-                # When the user comes back to this screen, show the choice made before
-                previous = st.session_state.get("user_choices", {}).get(word, kinds[0])
+                # Selected first: the choice made before (back on this screen), else the wanted kind
+                previous = st.session_state.get("user_choices", {}).get(word, wanted or kinds[0])
                 choices[word] = st.pills(f"Quel type de « {word} » ?", kinds, default=previous,
                                          required=True, key=f"kind_{word}")
+            if wanted is None:
+                st.caption(f"⚠️ Nous n'avons pas trouvé exactement « {word} » : choisissez le type le plus proche.")
 
     left, right = st.columns([1, 2])
     if left.button("← Nouvelle recherche"):
@@ -252,17 +273,17 @@ elif stage == "clarify":
     if right.button("Comparer les prix →", type="primary"):
         try:
             with st.spinner("Comparaison des prix dans chaque épicerie…"):
-                # Step 7 — the matching product in each chain (AI + math)
-                price_table = eg.pick_matching_products(choices, st.session_state.search_results,
-                                                        st.session_state.nearby_chains,
-                                                        st.session_state.kinds_per_word)  # kinds NOT to pick
+                # Step 7 — the matching product in each chain (AI + latest prices of each chain)
+                price_table, old_price_chains = eg.pick_matching_products(
+                    choices, st.session_state.search_results, st.session_state.nearby_chains,
+                    st.session_state.kinds_per_word)  # kinds NOT to pick
                 # Step 8 — options A, B, C (math)
                 store_distances = {s["chain"]: s["distance_km"] for s in st.session_state.nearby_stores}
                 options = eg.calculate_options(price_table, store_distances)
                 # "Trajet unique": also the cost in each store, to choose one (math only, no AI)
                 ranking = eg.rank_single_stores(price_table, store_distances)
             st.session_state.update(user_choices=choices, price_table=price_table, options=options,
-                                    ranking=ranking)
+                                    ranking=ranking, old_price_chains=old_price_chains)
             go_to("stores" if st.session_state.get("trip") == "unique" else "options")
         except Exception as problem:
             show_error(problem)
@@ -302,6 +323,7 @@ elif stage == "options":
     st.markdown('<p class="eg-note">⚖️ Prix pour 1 kg / 1 L / 1 unité de chaque produit, '
                 "pour comparer équitablement. Le prix des emballages est dans le détail.</p>",
                 unsafe_allow_html=True)
+    old_prices_note()
     missing = next(o["missing"] for o in options.values() if o is not None)
     if missing:
         st.warning(f"Introuvable dans les épiceries à proximité : {', '.join(missing)}")
@@ -359,6 +381,7 @@ elif stage == "stores":
     st.markdown('<p class="eg-note">⚖️ Prix pour 1 kg / 1 L / 1 unité de chaque produit, '
                 "pour comparer équitablement. Le prix des emballages est dans le détail.</p>",
                 unsafe_allow_html=True)
+    old_prices_note()
     if ranking and ranking[0]["missing"] != ranking[0]["missing_here"]:
         # Products missing in every store (the same list for all stores)
         everywhere = [w for w in ranking[0]["missing"] if w not in ranking[0]["missing_here"]]
@@ -410,9 +433,16 @@ elif stage == "result":
                     if item_chain != chain:
                         continue
                     size = product["size"] or "vendu au poids"
-                    st.markdown(f"[{product['name']}]({product['link']}) · {size} — **{money(product['price'])}**  \n"
+                    # Brand only if the name does not say it already (e.g. "Natrel · 2l")
+                    brand = product.get("brand") or ""
+                    brand = f"{html.escape(brand)} · " if brand and brand.lower() not in product["name"].lower() else ""
+                    # When épiceries.ca read this price in this chain, and if it is a sale
+                    read_on = f" · prix relevé le {french_date(product['date'])}" if product.get("date") else ""
+                    sale = " · en rabais" if product.get("discounted") else ""
+                    st.markdown(f"[{product['name']}]({product['link']}) · {brand}{size} — **{money(product['price'])}**  \n"
                                 f"<span class='eg-note'>{product['kind']} · "
-                                f"{money(product['unit_price'])}/{product['unit']}</span>", unsafe_allow_html=True)
+                                f"{money(product['unit_price'])}/{product['unit']}{read_on}{sale}</span>",
+                                unsafe_allow_html=True)
         st.markdown(f"**À payer (emballages) ≈ {money(option['package_total'])}**")
         missing_here = option.get("missing_here", [])  # only "trajet unique": sold elsewhere, not here
         if missing_here:

@@ -15,13 +15,22 @@
 #   - find_nearby_stores() reads the stores file data/stores_QC.json by default (2026-10-22);
 #   - show_map() escapes the store address (it comes from OpenStreetMap) before putting it on the map;
 #   - functions that only print or ask with input() (Steps 6 questions, 9, 10 list)
-#     are not here: the website shows them with its own screens.
+#     are not here: the website shows them with its own screens;
+#   - 2026-10-29 (precision + speed): Step 4 separates the product from the shopper's details
+#     (e.g. "biologique"); Step 5 searches once in all chains; Step 7 takes the LATEST price of each
+#     chain from épiceries.ca's product detail; AI calls run at the same time; answers are
+#     remembered 24 h (see remembered()).
 
 import html                             # to show texts from the internet safely on the map
 import json                             # to read the stores file (data/stores_QC.json)
 import os                               # to read the secret key (environment variable)
+import re                               # to find patterns in texts, e.g. "2 %" or "biologique"
+import threading                        # one open connection to épiceries.ca per thread (Step 5)
 import time                             # to wait between requests (be polite with épiceries.ca)
+import unicodedata                      # to compare words without accents ("écrémé" = "ecreme")
+from concurrent.futures import ThreadPoolExecutor  # to ask several things at the same time
 from itertools import combinations      # every group of N stores (Step 8)
+from urllib.parse import unquote, urlparse  # to read the words of a store link
 
 import requests                         # to call épiceries.ca and Overpass
 import folium                           # free maps (OpenStreetMap)
@@ -64,7 +73,11 @@ GEMINI_MODEL = "gemini-flash-latest"                 # Gemini model (decided 202
 GROQ_MODEL = "openai/gpt-oss-120b"                   # Groq model (largest one in our Groq account)
 CLAUDE_MODEL = "claude-haiku-5-5"                    # Claude model: Haiku 5.5 = fast and cheapest (paid, prepaid credit)
 CLAUDE_EFFORT = "low"                                # how much Claude "thinks": "low" = fast and cheap
-MAX_RESULTS_PER_SEARCH = 300                         # Step 5: max 3 pages of 100
+MAX_RESULTS_PER_SEARCH = 600                         # Step 5: max 6 pages of 100 per word ("tomates" = 543 products)
+EPICERIES_WORKERS = 2                                # requests to épiceries.ca at the same time (their rule: a few per second)
+CHECKED_PER_PRODUCT = 10                             # Step 7: we ask the latest prices of the 10 cheapest matching products
+MAX_PRICE_AGE_DAYS = 30                              # Step 7: older prices are not compared (Super C: last read 2026-08-29)
+CACHE_HOURS = 24                                     # answers of épiceries.ca and of the AI are remembered 24 hours
 MAP_FILE = "easygrocery_map.html"                    # Step 10: the map is also saved here
 
 # How each chain is written for people (épiceries.ca uses short codes)
@@ -87,6 +100,41 @@ def missing_ai_keys():
     return sorted({AI_KEY_NAMES[p] for p in AI_PROVIDER.values() if clients[p] is None})
 
 
+# Part 0.4 — two small helpers: a memory of 24 hours, and doing several things at the same time
+
+memory = {}  # key → (time saved, answer), filled by remembered()
+
+
+def remembered(key, compute):
+    """Return the answer saved for this key if it is younger than CACHE_HOURS; otherwise
+    compute it (compute = a function without arguments), save it and return it.
+
+    Why: épiceries.ca changes about once a week, and the same question gives the same AI answer.
+    So the same search again (e.g. during a demo) takes a few seconds and costs no AI credit.
+    The memory lives as long as the website runs (Streamlit Cloud restarts it now and then).
+    """
+    saved = memory.get(key)
+    if saved is not None and time.time() - saved[0] < CACHE_HOURS * 3600:
+        return saved[1]
+    answer = compute()  # errors are not saved: the next try asks again
+    if len(memory) >= 1000:
+        memory.clear()  # keep the memory small (the free Streamlit server has little RAM)
+    memory[key] = (time.time(), answer)
+    return answer
+
+
+def run_in_parallel(function, values, workers=6):
+    """Return [function(value) for value in values], computed at the same time (same order).
+
+    Why: each AI answer takes 2 to 6 seconds; asking for one product after the other
+    was the slowest part of the website (2026-10-29: 18 s for 3 products in Step 7).
+    """
+    if not values:
+        return []
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        return list(pool.map(function, values))
+
+
 def ask_ai(step, instructions, question, answer_shape=None):
     """Send fixed instructions + a question to the AI chosen for this step in AI_PROVIDER
     ("gemini", "groq" or "claude").
@@ -95,9 +143,15 @@ def ask_ai(step, instructions, question, answer_shape=None):
     answer_shape = a BaseModel class (e.g. GroceryItems): the answer must have exactly
     this shape, and we get it back as that object. Without it, we get plain text.
     Why one function: Steps 4, 6, 7 and 11 do not need to know which AI answers.
+    The same question asked again within CACHE_HOURS gets the saved answer (no new AI cost).
     """
     provider = AI_PROVIDER[step]
+    key = ("AI", provider, instructions, question, answer_shape.__name__ if answer_shape else None)
+    return remembered(key, lambda: ask_ai_now(step, provider, instructions, question, answer_shape))
 
+
+def ask_ai_now(step, provider, instructions, question, answer_shape):
+    """Really send the question to the AI (ask_ai first looks in the memory)."""
     if provider == "gemini":
         config = types.GenerateContentConfig(system_instruction=instructions)
         if answer_shape is not None:
@@ -390,78 +444,175 @@ def find_nearby_stores(latitude, longitude, radius_km):
 # Step 4 — Understand the grocery list (Gemini)
 # =====================================================================
 
-# The answer MUST have this shape: {"items": ["épinards", "tomates"]}
+# The answer MUST have this shape:
+# {"items": [{"search": "lait 2%", "details": ["biologique"]}, {"search": "tomates", "details": []}]}
+class GroceryItem(BaseModel):
+    search: str          # the product as stores write it, e.g. "lait 2%"
+    details: list[str]   # the other wishes of the shopper, e.g. ["biologique"] (often empty)
+
+
 class GroceryItems(BaseModel):
-    items: list[str]
+    items: list[GroceryItem]
 
 
 # The instructions we give to the AI (same for every user)
 UNDERSTAND_LIST_INSTRUCTIONS = """You help a grocery price comparison app in Québec.
 The user gives a grocery list, in any language, possibly as free text.
-Return one short French search word (or 2-3 words) for each product, as used by
-Québec grocery stores, in lowercase, usually plural (e.g. "tomates", "épinards", "lait").
+For each product, return:
+- "search": the product in 1 to 3 short French words, as Québec grocery stores write it in their
+  product names, in lowercase, usually plural (e.g. "tomates", "épinards", "lait 2%", "pain blanc");
+- "details": the other wishes that change the product, in French as stores write them
+  (e.g. ["biologique"], ["sans lactose"], ["poules en liberté"]), or an empty list.
 Rules:
 - Only the products the user asked for. Never add a product.
 - Remove quantities, sizes and brands (e.g. "2 kg of tomatoes" → "tomates").
-- Keep useful details that change the product (e.g. "lait 2%", "pain tranché").
+- Keep in "search" the words that name the product itself (e.g. "lait 2%", "pain tranché", "tomates cerises");
+  put the other wishes in "details" (e.g. "organic 2% milk" → search "lait 2%", details ["biologique"]).
 - If the text contains no grocery product, return an empty list."""
 
 
 def understand_list(grocery_list):
-    """Return a list of French search words, e.g. ["épinards", "tomates"]."""
+    """Return the products of the list, e.g.
+    [{"label": "lait 2% biologique", "search": "lait 2%", "details": ["biologique"]}].
+
+    label = what the shopper wants (shown on the screens, and the key of the results);
+    search + details = what we look for. Why two parts: épiceries.ca finds the exact letters
+    in that order, so "lait 2% biologique" finds nothing (test of 2026-10-29), but
+    "lait 2%" and "lait bio" do (see search_words_of).
+    """
 
     # The answer comes back as a GroceryItems object (ask_ai stops if it is not valid)
     answer = ask_ai("understand", UNDERSTAND_LIST_INSTRUCTIONS, grocery_list, GroceryItems)
 
-    items = answer.items
+    items = {}  # label → item (a dictionary keeps the same product only once)
+    for item in answer.items:
+        search = item.search.strip()
+        details = [detail.strip() for detail in item.details if detail.strip()]
+        if search:
+            label = " ".join([search] + details)  # e.g. "lait 2% biologique"
+            items[label] = {"label": label, "search": search, "details": details}
     if not items:
         raise ValueError(f"No grocery product found in: '{grocery_list}'")
-    return items
+    return list(items.values())
 
 
 # =====================================================================
 # Step 5 — Search products in épiceries.ca
 # =====================================================================
 
+def plain(text):
+    """Small letters without accents, to compare words: "Écrémé 2 %" → "ecreme 2%"."""
+    text = (text or "").lower().replace("œ", "oe")
+    text = re.sub(r"\s+%", "%", text)  # "2 %" → "2%"
+    return "".join(c for c in unicodedata.normalize("NFD", text) if unicodedata.category(c) != "Mn")
+
+
+def is_organic(text):
+    """True if a text says organic, e.g. "Lait 2% m.g. biologique", "Oeufs bio", brand "Organic Meadow"."""
+    return re.search(r"\b(bio|biologiques?|organic)\b", plain(text)) is not None
+
+
+def link_words(link):
+    """The words of a store link, e.g. ".../produits/natrel-lait-2---partiellement-écrémé-biologique-2-l"
+    → "natrel lait 2 partiellement écrémé biologique 2 l".
+
+    Why: some names hide details that the link shows (2026-10-29: an organic Natrel milk is
+    called only "Lait 2% m.g.", but the links of all 6 chains say "biologique").
+    """
+    parts = [unquote(part) for part in urlparse(link or "").path.split("/")]
+    # The product part is the last one with words joined by "-" (the others are codes like "20138158_EA")
+    words = [part for part in parts if "-" in part and any(c.isalpha() for c in part)]
+    return " ".join(words[-1].replace("-", " ").lower().split()) if words else ""
+
+
+def product_text(product):
+    """Name + brand + link words of a product: everything that can say what it really is."""
+    return f"{product['name']} {product['brand'] or ''} {link_words(product['link'])}"
+
+
 def spelling_variants(search_word):
-    """Return the different spellings stores use, e.g. "œufs" → {"œufs", "oeufs"}."""
-    # épiceries.ca searches the exact letters: Maxi writes "œufs", IGA writes "oeufs".
-    return {search_word, search_word.replace("œ", "oe"), search_word.replace("oe", "œ")}
+    """Return the different spellings stores use, e.g. "œufs" → {"œufs", "oeufs"},
+    "lait 2%" → {"lait 2%", "lait 2 %"}."""
+    # épiceries.ca searches the exact letters: Maxi writes "œufs", IGA writes "oeufs";
+    # some stores write "2%", others "2 %" (2026-10-29: "lait 2%" = 9 products, with "lait 2 %" = 31).
+    variants = set()
+    for word in {search_word, search_word.replace("œ", "oe"), search_word.replace("oe", "œ")}:
+        variants.add(re.sub(r"(\d)\s*%", r"\1%", word))   # "2 %" → "2%"
+        variants.add(re.sub(r"(\d)\s*%", r"\1 %", word))  # "2%" → "2 %"
+    return variants
 
 
-def search_one_page(word, chain, offset):
-    """Ask épiceries.ca for one page (max 100 products) of results."""
-    response = requests.get(
-        API_BASE_URL,
-        params={"endpoint": "search", "q": word, "store": chain, "limit": 100, "offset": offset},
-        headers={"User-Agent": "EasyGrocery-student-project"},  # say who we are
-        timeout=20,  # stop waiting after 20 seconds
-    )
-    response.raise_for_status()  # exception if the server answers with an error (e.g. 500)
-    answer = response.json()
-    if not answer["ok"]:
-        # The API said "ok": false → stop with its own message
-        raise RuntimeError(f"épiceries.ca error for '{word}' at {chain}: {answer['error']['message']}")
-    time.sleep(0.5)  # épiceries.ca rule: only a few requests per second
-    return answer["data"]  # contains "results" (the products) and "hasMore" (more pages?)
+def search_words_of(item):
+    """All the words to search for one product, e.g. {"search": "lait 2%", "details": ["biologique"]}
+    → ["lait 2 %", "lait 2%", "lait bio"].
+
+    Why "lait bio": épiceries.ca finds the exact letters in that order, so "lait 2% biologique"
+    finds nothing; the products are called "Lait biologique 2%"… (test of 2026-10-29).
+    "lait bio" also finds "lait biologique".
+    """
+    words = spelling_variants(item["search"])
+    noun = item["search"].split()[0]  # "lait 2%" → "lait"
+    for detail in item["details"]:
+        short = "bio" if is_organic(detail) else detail.lower()
+        words |= spelling_variants(f"{noun} {short}")
+    return sorted(words)
 
 
-def search_products(search_word, chains):
-    """Return all the products found for one word in the given chains (list of dictionaries)."""
-    products = {}  # product id → product (a dictionary avoids keeping the same product twice)
+connections = threading.local()  # one open connection to épiceries.ca per thread
 
-    for chain in chains:
-        for word in spelling_variants(search_word):
-            offset = 0  # where the page starts: 0, then 100, then 200
-            while offset < MAX_RESULTS_PER_SEARCH:
-                page = search_one_page(word, chain, offset)
-                for product in page["results"]:
-                    products[product["id"]] = product
-                if not page["hasMore"]:
-                    break      # no more pages → next spelling / next chain
-                offset += 100  # go to the next page
 
-    return list(products.values())
+def ask_epiceries(params):
+    """Send one request to épiceries.ca and return its "data" (remembered CACHE_HOURS).
+
+    Why a Session: opening a new connection took about 1 second on our Windows computer
+    (measured 2026-10-29); the Session keeps it open for the next requests.
+    """
+    def request():
+        if not hasattr(connections, "session"):
+            connections.session = requests.Session()
+            connections.session.headers["User-Agent"] = "EasyGrocery-student-project"  # say who we are
+        response = connections.session.get(API_BASE_URL, params=params, timeout=20)
+        response.raise_for_status()  # exception if the server answers with an error (e.g. 500)
+        answer = response.json()
+        if not answer["ok"]:
+            # The API said "ok": false → stop with its own message
+            raise RuntimeError(f"épiceries.ca error ({params}): {answer['error']['message']}")
+        time.sleep(0.5)  # épiceries.ca rule: only a few requests per second
+        return answer["data"]
+
+    return remembered(("épiceries.ca", tuple(sorted(params.items()))), request)
+
+
+def search_one_page(word, offset):
+    """Ask épiceries.ca for one page (max 100 products) of results, in all the chains."""
+    # No "store" filter: with it, each product only comes back in its cheapest chain, so the
+    # 6 searches (one per chain) gave the same products as this single one (tests of 2026-10-29).
+    return ask_epiceries({"endpoint": "search", "q": word, "limit": 100, "offset": offset})
+
+
+def search_word(word):
+    """Return all the products found for one word (list of dictionaries)."""
+    products = []
+    offset = 0  # where the page starts: 0, then 100, then 200…
+    while offset < MAX_RESULTS_PER_SEARCH:
+        page = search_one_page(word, offset)  # contains "results" (the products) and "hasMore" (more pages?)
+        products += page["results"]
+        if not page["hasMore"]:
+            break      # no more pages
+        offset += 100  # go to the next page
+    return products
+
+
+def search_all_items(items):
+    """Step 5 for the whole list: {label: products found}. 2 words are searched at a time."""
+    pairs = [(item["label"], word) for item in items for word in search_words_of(item)]
+    found = run_in_parallel(lambda pair: search_word(pair[1]), pairs, EPICERIES_WORKERS)
+
+    results = {item["label"]: {} for item in items}  # label → {product id → product} (each product once)
+    for (label, word), products in zip(pairs, found):
+        for product in products:
+            results[label][product["id"]] = product
+    return {label: list(products.values()) for label, products in results.items()}
 
 
 # =====================================================================
@@ -474,7 +625,8 @@ class ProductKinds(BaseModel):
 
 
 GROUP_VARIANTS_INSTRUCTIONS = """You help a grocery price comparison app in Québec.
-You receive a search word and the names of the products that a search returned in several stores.
+You receive a search word, the details the shopper asked for (or "none"), and the products that
+a search returned in several stores (name | brand | size | words of the store link).
 Many results are NOT the product itself (e.g. for "tomates": soups, sauces, juices,
 dishes that contain tomatoes). Ignore them.
 List the different KINDS of the product itself that a shopper could mean,
@@ -482,19 +634,61 @@ as short French labels (e.g. for "tomates": "Tomates rouges", "Tomates Roma",
 "Tomates cerises", "Tomates en conserve").
 Rules:
 - Only kinds that really appear in the product list.
-- Between 1 and 6 kinds. If a plain, regular kind exists (e.g. "Tomates rouges", "Gros œufs blancs"), put it first.
+- Between 1 and 6 kinds.
+- Details "none": put the plain, regular kind first (e.g. "Tomates rouges", "Gros œufs blancs", "Lait 2 %"),
+  never a special version (organic, lactose-free…) first.
+- Details given (e.g. "biologique"): if such products appear, include that kind with these words
+  in its label (e.g. "Lait 2 % biologique") and put it first.
 - Sizes and brands do NOT make a new kind. Merge kinds that are almost the same.
 - If the product itself does not appear at all, return an empty list."""
 
 
-def group_variants(search_word, products):
-    """Ask the AI for the different kinds of one product, e.g. ["Tomates Roma", "Tomates cerises"]."""
-    # One line per different product: "name | size" (the AI does not need prices)
-    product_lines = sorted({f"{p['name']} | {p['size']}" for p in products})
-    question = f"Search word: {search_word}\nProducts:\n" + "\n".join(product_lines)
+def says_details(kind, details):
+    """True if a kind says every detail the shopper asked for,
+    e.g. "Lait 2 % m.g. biologique" says ["biologique"] (and ["bio"])."""
+    for detail in details:
+        if is_organic(detail):
+            if not is_organic(kind):
+                return False
+        elif plain(detail) not in plain(kind):
+            return False
+    return True
+
+
+def group_variants(item, products):
+    """Ask the AI for the different kinds of one product, e.g. ["Tomates Roma", "Tomates cerises"].
+
+    Return (kinds, wanted kind). The wanted kind is the one screen 2 selects first: the kind with
+    the shopper's details (e.g. "Lait 2 % biologique"), or the first kind if there are no details.
+    None = the shopper asked for details that no kind has (screen 2 says it).
+    """
+    # One line per different product (the AI does not need prices). The link words show details
+    # that some names hide (2026-10-29: an organic milk called only "Lait 2% m.g.").
+    product_lines = sorted({f"{p['name']} | {p['brand'] or ''} | {p['size']} | {link_words(p['link'])}"
+                            for p in products})
+    question = (f"Search word: {item['search']}\nDetails asked by the shopper: {', '.join(item['details']) or 'none'}\n"
+                "Products (name | brand | size | words of the store link):\n" + "\n".join(product_lines))
 
     answer = ask_ai("kinds", GROUP_VARIANTS_INSTRUCTIONS, question, ProductKinds)
-    return answer.kinds[:6]  # keep max 6 kinds (we have 6 letters: a to f)
+    kinds = answer.kinds[:6]  # keep max 6 kinds (we have 6 letters: a to f)
+    if not kinds:
+        return kinds, None
+    if not item["details"]:
+        # The first kind, but never an organic one if the shopper did not ask for organic
+        # (real test 2026-10-29: for "lait 2%" the AI once put "Lait 2 % biologique" first)
+        organic_wanted = is_organic(item["search"])
+        return kinds, next((kind for kind in kinds if is_organic(kind) == organic_wanted), kinds[0])
+    wanted = next((kind for kind in kinds if says_details(kind, item["details"])), None)
+    return kinds, wanted
+
+
+def group_all_variants(items, search_results):
+    """Step 6 for the whole list, all products at the same time.
+    Return ({label: kinds}, {label: wanted kind})."""
+    answers = run_in_parallel(lambda item: group_variants(item, search_results[item["label"]]), items)
+    kinds_per_label = {item["label"]: kinds for item, (kinds, wanted) in zip(items, answers)}
+    wanted_per_label = {item["label"]: wanted for item, (kinds, wanted) in zip(items, answers)}
+    return kinds_per_label, wanted_per_label
 
 
 # =====================================================================
@@ -508,11 +702,14 @@ class MatchingIds(BaseModel):
 
 MATCH_PRODUCTS_INSTRUCTIONS = """You help a grocery price comparison app in Québec.
 You receive the kind of product a shopper wants and a list of products from several stores
-(id | name | size | chain).
+(id | name | brand | size | words of the store link).
 Return the ids of ALL the products that are exactly this kind, in any chain, any brand, any size.
 Do NOT include:
-- other kinds (e.g. for "Épinards frais": not frozen, not baby spinach, not organic, unless the wanted kind says so);
+- other kinds (e.g. for "Épinards frais": not frozen, not baby spinach);
+- special versions (organic / biologique, lactose-free, UHT, ultra-filtered, flavoured, free-run eggs
+  "poules en liberté", omega-3…), unless the wanted kind says so;
 - dishes, sauces, soups, juices or snacks that only contain the product.
+The words of the store link often say more than the name (e.g. "biologique"): use them.
 Only use ids from the list."""
 
 
@@ -522,12 +719,13 @@ def find_matching_products(chosen_kind, products, other_kinds=()):
     other_kinds = the other kinds proposed in Step 6 (e.g. "Jeunes épinards"): we tell
     the AI they are NOT wanted. Tests on 2026-10-21 showed small models mixed them up.
     """
-    product_lines = "\n".join(f"{p['id']} | {p['name']} | {p['size']} | {p['store']}" for p in products)
+    product_lines = "\n".join(f"{p['id']} | {p['name']} | {p['brand'] or ''} | {p['size']} | {link_words(p['link'])}"
+                              for p in products)
     question = f"Wanted kind: {chosen_kind}\n"
     not_wanted = [kind for kind in other_kinds if kind != chosen_kind]
     if not_wanted:
         question += f"NOT these other kinds: {', '.join(not_wanted)}\n"
-    question += f"Products (id | name | size | chain):\n{product_lines}"
+    question += f"Products (id | name | brand | size | words of the store link):\n{product_lines}"
 
     answer = ask_ai("match", MATCH_PRODUCTS_INSTRUCTIONS, question, MatchingIds)
 
@@ -537,7 +735,8 @@ def find_matching_products(chosen_kind, products, other_kinds=()):
 
 
 def read_unit_price(product):
-    """Return (unit price, unit) from épiceries.ca, e.g. (0.44, "100g"), or (None, None) if missing."""
+    """Return (unit price, unit) from épiceries.ca, e.g. (0.44, "100g"), or (None, None) if missing.
+    Works for a product of the search and for a chain line of the product detail."""
     # "raw" looks like "0.44/100g" or "2.49/unité" and uses the CURRENT price (sales included)
     unit_price = product.get("unitPrice") or {}
     raw = unit_price.get("raw") or ""
@@ -547,16 +746,58 @@ def read_unit_price(product):
     return float(value_text), unit
 
 
+def products_to_check(matching, comparison_unit, chains):
+    """The matching products whose latest prices we ask épiceries.ca: the CHECKED_PER_PRODUCT
+    cheapest (search price), plus the cheapest that the search shows in each nearby chain
+    (e.g. store brands like Compliments, sold in one chain only)."""
+    same_unit = [p for p in matching if read_unit_price(p)[1] == comparison_unit]
+    by_price = sorted(same_unit, key=lambda p: read_unit_price(p)[0])
+    chosen = by_price[:CHECKED_PER_PRODUCT]
+    for chain in chains:
+        in_chain = [p for p in by_price if p["store"] == chain]
+        if in_chain and in_chain[0] not in chosen:
+            chosen.append(in_chain[0])
+    return chosen
+
+
+def product_details(product_id):
+    """Return the latest price of one product in each chain: the "prices" of épiceries.ca's
+    product detail, e.g. [{"store": "iga", "price": 8.79, "unitPrice": {...}, "date": ...}, ...]."""
+    return ask_epiceries({"endpoint": "product", "id": product_id})["prices"]
+
+
+def is_old(line):
+    """True if épiceries.ca read this price more than MAX_PRICE_AGE_DAYS ago."""
+    return time.time() - line["timestamp"] > MAX_PRICE_AGE_DAYS * 24 * 3600
+
+
 def pick_matching_products(user_choices, search_results, chains, kinds_per_word=None):
-    """Return the price table: {search word: {chain: best product or None}}.
+    """Return (price table, chains with old prices).
 
+    price table = {search word: {chain: best product or None}}, with the LATEST price of each chain.
+    chains with old prices = nearby chains that épiceries.ca has not read for MAX_PRICE_AGE_DAYS
+    (e.g. ["superc"]): their prices are not compared.
     kinds_per_word = the kinds proposed in Step 6, to tell the AI which ones are NOT wanted.
-    """
-    price_table = {}
 
-    for search_word, chosen_kind in user_choices.items():
-        other_kinds = (kinds_per_word or {}).get(search_word, [])
-        matching = find_matching_products(chosen_kind, search_results[search_word], other_kinds)
+    Why the product detail (2026-10-29): the search shows ONE price per product (its cheapest
+    chain), sometimes a sale that has ended (IGA milk shown 6,99 $, real price 8,79 $).
+    The detail has the latest price of the product in EACH chain.
+    """
+    words = list(user_choices)
+    other_kinds = kinds_per_word or {}
+
+    # 1. The AI picks the products of the chosen kind (all the words at the same time)
+    matching_per_word = run_in_parallel(
+        lambda word: find_matching_products(user_choices[word], search_results[word], other_kinds.get(word, [])),
+        words)
+
+    to_check = {}  # word → (comparison unit, products to check)
+    for word, matching in zip(words, matching_per_word):
+        chosen_kind = user_choices[word]
+        # 2. Organic rule (plain Python, in case the AI misses it): organic products only
+        #    for an organic kind, and the other way round
+        wants_organic = is_organic(chosen_kind)
+        matching = [p for p in matching if is_organic(product_text(p)) == wants_organic]
         if not matching:
             raise ValueError(f"No product '{chosen_kind}' found in the nearby stores.")
 
@@ -566,28 +807,43 @@ def pick_matching_products(user_choices, search_results, chains, kinds_per_word=
         if not units:
             raise ValueError(f"No unit price available for '{chosen_kind}'.")
         comparison_unit = max(set(units), key=units.count)  # the most frequent unit, e.g. "100g"
+        to_check[word] = (comparison_unit, products_to_check(matching, comparison_unit, chains))
 
-        price_table[search_word] = {}
-        for chain in chains:
-            # Products of this chain, in the comparison unit
-            candidates = [p for p in matching if p["store"] == chain and read_unit_price(p)[1] == comparison_unit]
-            if not candidates:
-                price_table[search_word][chain] = None  # missing in this chain
-                continue
-            # Best value = lowest unit price
-            best = min(candidates, key=lambda p: read_unit_price(p)[0])
-            value, unit = read_unit_price(best)
-            price_table[search_word][chain] = {
-                "kind": chosen_kind,
-                "name": best["name"],
-                "size": best["size"],
-                "price": best["price"],    # what you pay for the package
-                "unit_price": value,       # what we compare, e.g. 0.44
-                "unit": unit,              # e.g. "100g"
-                "link": best["link"],
-            }
+    # 3. The latest price of each product in each chain (2 requests at a time)
+    ids = sorted({p["id"] for unit, products in to_check.values() for p in products})
+    lines_per_id = dict(zip(ids, run_in_parallel(product_details, ids, EPICERIES_WORKERS)))
 
-    return price_table
+    # 4. In each nearby chain, the product with the lowest unit price
+    price_table = {}
+    recent_chains, old_chains = set(), set()
+    for word, (comparison_unit, products) in to_check.items():
+        price_table[word] = {chain: None for chain in chains}  # None = missing in this chain
+        for product in products:
+            for line in lines_per_id[product["id"]]:
+                chain = line["store"]
+                value, unit = read_unit_price(line)
+                if chain not in chains or unit != comparison_unit:
+                    continue  # a chain that is not near, or a price we cannot compare
+                if is_old(line):
+                    old_chains.add(chain)
+                    continue
+                recent_chains.add(chain)
+                best = price_table[word][chain]
+                if best is None or value < best["unit_price"]:
+                    price_table[word][chain] = {
+                        "kind": user_choices[word],
+                        "name": product["name"],
+                        "brand": product["brand"],
+                        "size": product["size"] or line["size"],
+                        "price": line["price"],                   # what you pay for the package
+                        "unit_price": value,                      # what we compare, e.g. 0.44
+                        "unit": unit,                             # e.g. "100g"
+                        "link": line["link"] or product["link"],  # the product page in THIS chain
+                        "date": line["date"][:10],                # when épiceries.ca read this price
+                        "discounted": line["discounted"],         # True = on sale
+                    }
+
+    return price_table, sorted(old_chains - recent_chains)
 
 
 # =====================================================================
