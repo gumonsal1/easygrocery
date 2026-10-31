@@ -226,7 +226,8 @@ if stage == "form":
                 # Step 5 — search the products in épiceries.ca (all the chains at once)
                 labels = ", ".join(f"« {item['label']} »" for item in grocery_items)
                 st.write(f"🔎 Recherche de {labels} sur épiceries.ca…")
-                search_results = eg.search_all_items(grocery_items)  # label → products
+                # label → products; cut_words = the labels with too many results (searched again in Step 7)
+                search_results, cut_words = eg.search_all_items(grocery_items)
                 for label, products in search_results.items():
                     if not products:
                         raise ValueError(f"aucun produit « {label} » sur épiceries.ca.")
@@ -244,7 +245,7 @@ if stage == "form":
                 postal_code=postal_code, grocery_list=grocery_list, radius_km=radius_km, trip=trip,
                 latitude=latitude, longitude=longitude, nearby_stores=nearby_stores,
                 nearby_chains=nearby_chains, grocery_items=grocery_items, search_results=search_results,
-                kinds_per_word=kinds_per_word, wanted_kinds=wanted_kinds,
+                cut_words=cut_words, kinds_per_word=kinds_per_word, wanted_kinds=wanted_kinds,
             )
             go_to("clarify")
         except Exception as problem:  # any error → clear message, the user can try again
@@ -291,7 +292,8 @@ elif stage == "clarify":
                 # Step 7 — the matching product in each chain (AI + latest prices of each chain)
                 price_table, old_price_chains = eg.pick_matching_products(
                     choices, st.session_state.search_results, st.session_state.nearby_chains,
-                    st.session_state.kinds_per_word)  # kinds NOT to pick
+                    st.session_state.kinds_per_word,  # kinds NOT to pick
+                    cut_words=st.session_state.cut_words)  # searched again with the chosen kind
                 # Step 8 — options A, B, C (math)
                 store_distances = {s["chain"]: s["distance_km"] for s in st.session_state.nearby_stores}
                 options = eg.calculate_options(price_table, store_distances)

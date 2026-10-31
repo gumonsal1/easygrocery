@@ -26,7 +26,11 @@
 #     same chain, shown on screen 4 in case the best one is missing in the store.
 #   - 2026-10-31: a word with MAX_RESULTS_PER_SEARCH results (e.g. "lait") was cut, and the plain
 #     milk of Maxi and Metro was not in the first 600. Step 7 now searches again with the words of
-#     the chosen kind (e.g. "lait 2 %"), see search_chosen_kind().
+#     the chosen kind (e.g. "lait 2 %"), see search_chosen_kind(). Same day, after a live test that
+#     offered "Lait de vache": Step 4 also picks the épiceries.ca category of each product, and
+#     Step 5 searches a cut word in that category (see search_all_items); Step 6 names the kinds
+#     like the stores do ("Lait 2 %", not "Lait de vache"). Step 5 also returns the cut words, so
+#     that Step 7 still searches them again (some products have no category).
 
 import html                             # to show texts from the internet safely on the map
 import json                             # to read the stores file (data/stores_QC.json)
@@ -80,7 +84,7 @@ GEMINI_MODEL = "gemini-flash-latest"                 # Gemini model (decided 202
 GROQ_MODEL = "openai/gpt-oss-120b"                   # Groq model (largest one in our Groq account)
 CLAUDE_MODEL = "claude-haiku-5-5"                    # Claude model: Haiku 5.5 = fast and cheapest (paid, prepaid credit)
 CLAUDE_EFFORT = "low"                                # how much Claude "thinks": "low" = fast and cheap
-MAX_RESULTS_PER_SEARCH = 600                         # Step 5: max 6 pages of 100 per word ("tomates" = 543, "lait" ≈ 1 800: Step 7 searches the chosen kind)
+MAX_RESULTS_PER_SEARCH = 600                         # Step 5: max 6 pages of 100 per word ("tomates" = 543; "lait" ≈ 1 600: searched in its category)
 EPICERIES_WORKERS = 2                                # requests to épiceries.ca at the same time (their rule: a few per second)
 CHECKED_PER_PRODUCT = 10                             # Step 7: we ask the latest prices of the 10 cheapest matching products
 MAX_PRICE_AGE_DAYS = 30                              # Step 7: older prices are not compared (Super C: last read 2026-08-29)
@@ -454,10 +458,11 @@ def find_nearby_stores(latitude, longitude, radius_km):
 # =====================================================================
 
 # The answer MUST have this shape:
-# {"items": [{"search": "lait 2%", "details": ["biologique"]}, {"search": "tomates", "details": []}]}
+# {"items": [{"search": "lait 2%", "details": ["biologique"], "category": 7}, {"search": "tomates", "details": [], "category": 1}]}
 class GroceryItem(BaseModel):
     search: str          # the product as stores write it, e.g. "lait 2%"
     details: list[str]   # the other wishes of the shopper, e.g. ["biologique"] (often empty)
+    category: int        # the épiceries.ca category of the product, e.g. 7 (Lait); 0 = none fits
 
 
 class GroceryItems(BaseModel):
@@ -471,27 +476,40 @@ For each product, return:
 - "search": the product in 1 to 3 short French words, as Québec grocery stores write it in their
   product names, in lowercase, usually plural (e.g. "tomates", "épinards", "lait 2%", "pain blanc");
 - "details": the other wishes that change the product, in French as stores write them
-  (e.g. ["biologique"], ["sans lactose"], ["poules en liberté"]), or an empty list.
+  (e.g. ["biologique"], ["sans lactose"], ["poules en liberté"]), or an empty list;
+- "category": the number of the épiceries.ca category of the product itself, from the list below
+  (e.g. lait → 7 Lait, pain → 44 Pain, pommes de terre → 1 Légumes), or 0 if none fits.
 Rules:
 - Only the products the user asked for. Never add a product.
 - Remove quantities, sizes and brands (e.g. "2 kg of tomatoes" → "tomates").
 - Keep in "search" the words that name the product itself (e.g. "lait 2%", "pain tranché", "tomates cerises");
   put the other wishes in "details" (e.g. "organic 2% milk" → search "lait 2%", details ["biologique"]).
-- If the text contains no grocery product, return an empty list."""
+- If the text contains no grocery product, return an empty list.
+Categories of épiceries.ca (number name):"""
+
+
+def epiceries_categories():
+    """The product categories of épiceries.ca, e.g. {7: "Lait", 44: "Pain"} (71 on 2026-10-31)."""
+    return {category["id"]: category["name"] for category in ask_epiceries({"endpoint": "categories"})["categories"]}
 
 
 def understand_list(grocery_list):
     """Return the products of the list, e.g.
-    [{"label": "lait 2% biologique", "search": "lait 2%", "details": ["biologique"]}].
+    [{"label": "lait 2% biologique", "search": "lait 2%", "details": ["biologique"], "category": 7}].
 
     label = what the shopper wants (shown on the screens, and the key of the results);
     search + details = what we look for. Why two parts: épiceries.ca finds the exact letters
     in that order, so "lait 2% biologique" finds nothing (test of 2026-10-29), but
     "lait 2%" and "lait bio" do (see search_words_of).
+    category = the épiceries.ca category (None if the AI found none), used by Step 5 when a
+    search has too many results (see search_all_items).
     """
+    categories = epiceries_categories()
+    instructions = UNDERSTAND_LIST_INSTRUCTIONS + "\n" + "\n".join(
+        f"{number} {name}" for number, name in sorted(categories.items()))
 
     # The answer comes back as a GroceryItems object (ask_ai stops if it is not valid)
-    answer = ask_ai("understand", UNDERSTAND_LIST_INSTRUCTIONS, grocery_list, GroceryItems)
+    answer = ask_ai("understand", instructions, grocery_list, GroceryItems)
 
     items = {}  # label → item (a dictionary keeps the same product only once)
     for item in answer.items:
@@ -499,7 +517,8 @@ def understand_list(grocery_list):
         details = [detail.strip() for detail in item.details if detail.strip()]
         if search:
             label = " ".join([search] + details)  # e.g. "lait 2% biologique"
-            items[label] = {"label": label, "search": search, "details": details}
+            category = item.category if item.category in categories else None  # 0 or unknown → None
+            items[label] = {"label": label, "search": search, "details": details, "category": category}
     if not items:
         raise ValueError(f"No grocery product found in: '{grocery_list}'")
     return list(items.values())
@@ -592,19 +611,23 @@ def ask_epiceries(params):
     return remembered(("épiceries.ca", tuple(sorted(params.items()))), request)
 
 
-def search_one_page(word, offset):
-    """Ask épiceries.ca for one page (max 100 products) of results, in all the chains."""
+def search_one_page(word, offset, category=None):
+    """Ask épiceries.ca for one page (max 100 products) of results, in all the chains
+    (only in one category if given, e.g. 7 = Lait)."""
     # No "store" filter: with it, each product only comes back in its cheapest chain, so the
     # 6 searches (one per chain) gave the same products as this single one (tests of 2026-10-29).
-    return ask_epiceries({"endpoint": "search", "q": word, "limit": 100, "offset": offset})
+    params = {"endpoint": "search", "q": word, "limit": 100, "offset": offset}
+    if category:
+        params["category"] = category
+    return ask_epiceries(params)
 
 
-def search_word(word):
-    """Return all the products found for one word (list of dictionaries)."""
+def search_word(word, category=None):
+    """Return all the products found for one word (list of dictionaries), only in one category if given."""
     products = []
     offset = 0  # where the page starts: 0, then 100, then 200…
     while offset < MAX_RESULTS_PER_SEARCH:
-        page = search_one_page(word, offset)  # contains "results" (the products) and "hasMore" (more pages?)
+        page = search_one_page(word, offset, category)  # contains "results" (the products) and "hasMore" (more pages?)
         products += page["results"]
         if not page["hasMore"]:
             break      # no more pages
@@ -613,15 +636,36 @@ def search_word(word):
 
 
 def search_all_items(items):
-    """Step 5 for the whole list: {label: products found}. 2 words are searched at a time."""
-    pairs = [(item["label"], word) for item in items for word in search_words_of(item)]
+    """Step 5 for the whole list. Return ({label: products found}, [labels whose search was cut]).
+    2 words are searched at a time.
+
+    A word with MAX_RESULTS_PER_SEARCH results was cut. épiceries.ca sorts by date of update, not
+    by relevance, so the first 600 of "lait" (1 607) were soaps, chocolates and coconut milk, and
+    Step 6 offered "Lait de vache, Lait de poule…" (live test of 2026-10-31). Such a word is searched
+    again in the product's category (Step 4): "lait" in "Lait" = 261 results, with 64 of the 77
+    regular milks. We keep those + the products without a category (e.g. some Walmart milks).
+    The products without a category after the first 600 are still missing (e.g. IGA's "Lait 2 %"
+    4 L at 8,16 $, also sold by Metro): Step 7 searches the cut labels again with the chosen kind.
+    """
+    pairs = [(item, word) for item in items for word in search_words_of(item)]
     found = run_in_parallel(lambda pair: search_word(pair[1]), pairs, EPICERIES_WORKERS)
+    cut = [n for n, products in enumerate(found) if len(products) >= MAX_RESULTS_PER_SEARCH]
+    cut_labels = sorted({pairs[n][0]["label"] for n in cut})
+
+    with_category = [n for n in cut if pairs[n][0].get("category")]
+    if with_category:
+        in_category = run_in_parallel(lambda n: search_word(pairs[n][1], pairs[n][0]["category"]), with_category,
+                                      EPICERIES_WORKERS)
+        categories = epiceries_categories()
+        for n, products in zip(with_category, in_category):
+            if products:  # nothing in this category (wrong category?) → keep the normal search
+                found[n] = products + [p for p in found[n] if p.get("category") not in categories]
 
     results = {item["label"]: {} for item in items}  # label → {product id → product} (each product once)
-    for (label, word), products in zip(pairs, found):
+    for (item, word), products in zip(pairs, found):
         for product in products:
-            results[label][product["id"]] = product
-    return {label: list(products.values()) for label, products in results.items()}
+            results[item["label"]][product["id"]] = product
+    return {label: list(products.values()) for label, products in results.items()}, cut_labels
 
 
 # =====================================================================
@@ -649,6 +693,9 @@ Rules:
 - Details given (e.g. "biologique"): if such products appear, include that kind with these words
   in its label (e.g. "Lait 2 % biologique") and put it first.
 - Sizes and brands do NOT make a new kind. Merge kinds that are almost the same.
+- Name each kind the way stores name the product, with the words that make it different
+  (fat %, colour, cut…), e.g. "Lait 2 %", "Lait 3,25 %", "Lait écrémé", "Pain blanc tranché";
+  never only by its origin or family (not "Lait de vache"). The most common kinds first.
 - If the product itself does not appear at all, return an empty list."""
 
 
@@ -823,7 +870,7 @@ def search_chosen_kind(label, kind):
     return list(products.values())
 
 
-def pick_matching_products(user_choices, search_results, chains, kinds_per_word=None):
+def pick_matching_products(user_choices, search_results, chains, kinds_per_word=None, cut_words=()):
     """Return (price table, chains with old prices).
 
     price table = {search word: {chain: best product or None}}, with the LATEST price of each chain.
@@ -832,19 +879,21 @@ def pick_matching_products(user_choices, search_results, chains, kinds_per_word=
     chains with old prices = nearby chains that épiceries.ca has not read for MAX_PRICE_AGE_DAYS
     (e.g. ["superc"]): their prices are not compared.
     kinds_per_word = the kinds proposed in Step 6, to tell the AI which ones are NOT wanted.
+    cut_words = the words whose Step 5 search was cut at MAX_RESULTS_PER_SEARCH (see search_all_items).
 
     Why the product detail (2026-10-29): the search shows ONE price per product (its cheapest
     chain), sometimes a sale that has ended (IGA milk shown 6,99 $, real price 8,79 $).
     The detail has the latest price of the product in EACH chain.
-    A word whose search was cut at MAX_RESULTS_PER_SEARCH is searched again with the words of the
-    chosen kind (2026-10-31, see search_chosen_kind).
+    A word whose search was cut is searched again with the words of the chosen kind
+    (2026-10-31, see search_chosen_kind).
     """
     words = list(user_choices)
     other_kinds = kinds_per_word or {}
 
-    # 0. A word with MAX_RESULTS_PER_SEARCH results or more (e.g. "lait") may have been cut: search
-    #    again with the chosen kind, e.g. "lait 2 %". Those products come first (almost all the kind).
-    cut = [word for word in words if len(search_results[word]) >= MAX_RESULTS_PER_SEARCH]
+    # 0. A word whose Step 5 search was cut (e.g. "lait") misses products, even after its search in
+    #    the category (some have no category): search again with the chosen kind, e.g. "lait 2 %".
+    #    Those products come first (almost all the kind).
+    cut = [word for word in words if word in cut_words]
     extra = dict(zip(cut, run_in_parallel(lambda word: search_chosen_kind(word, user_choices[word]),
                                           cut, EPICERIES_WORKERS)))
     products_per_word = {}
