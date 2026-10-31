@@ -24,6 +24,9 @@
 #     store_link()); screen 4 warns when a price was read more than OLD_PRICE_WARNING_DAYS ago.
 #     Each best product also has "others": OTHER_CHOICES other products of the same kind in the
 #     same chain, shown on screen 4 in case the best one is missing in the store.
+#   - 2026-10-31: a word with MAX_RESULTS_PER_SEARCH results (e.g. "lait") was cut, and the plain
+#     milk of Maxi and Metro was not in the first 600. Step 7 now searches again with the words of
+#     the chosen kind (e.g. "lait 2 %"), see search_chosen_kind().
 
 import html                             # to show texts from the internet safely on the map
 import json                             # to read the stores file (data/stores_QC.json)
@@ -77,7 +80,7 @@ GEMINI_MODEL = "gemini-flash-latest"                 # Gemini model (decided 202
 GROQ_MODEL = "openai/gpt-oss-120b"                   # Groq model (largest one in our Groq account)
 CLAUDE_MODEL = "claude-haiku-5-5"                    # Claude model: Haiku 5.5 = fast and cheapest (paid, prepaid credit)
 CLAUDE_EFFORT = "low"                                # how much Claude "thinks": "low" = fast and cheap
-MAX_RESULTS_PER_SEARCH = 600                         # Step 5: max 6 pages of 100 per word ("tomates" = 543 products)
+MAX_RESULTS_PER_SEARCH = 600                         # Step 5: max 6 pages of 100 per word ("tomates" = 543, "lait" ≈ 1 800: Step 7 searches the chosen kind)
 EPICERIES_WORKERS = 2                                # requests to épiceries.ca at the same time (their rule: a few per second)
 CHECKED_PER_PRODUCT = 10                             # Step 7: we ask the latest prices of the 10 cheapest matching products
 MAX_PRICE_AGE_DAYS = 30                              # Step 7: older prices are not compared (Super C: last read 2026-08-29)
@@ -791,6 +794,35 @@ def store_link(link):
     return f"{start}/{product_part.replace('.', '%2E')}"
 
 
+def kind_search_words(label, kind):
+    """The words to search again for a chosen kind: each beginning of the kind that is longer than
+    the label, e.g. label "lait", kind "Lait 2 % m.g." → ["lait 2%", "lait 2% m.g."]."""
+    words = re.sub(r"(\d)\s*%", r"\1%", kind.lower()).split()  # "2 %" stays one word: "2%"
+    return [" ".join(words[:n]) for n in range(len(label.split()) + 1, len(words) + 1)]
+
+
+def search_chosen_kind(label, kind):
+    """Search épiceries.ca again with the words of the chosen kind, e.g. "Lait 2 %" → "lait 2%" and
+    "lait 2 %". Return the products found (list).
+
+    Why (test of 2026-10-31, G6V 4Z3): "lait" has about 1 800 results and Step 5 keeps the first
+    MAX_RESULTS_PER_SEARCH (600), in épiceries.ca's order (Walmart soaps and chocolates first).
+    No "Lait 2 %" of Maxi or Metro was in them, so screen 3 said "Il manque ici : lait".
+    "lait 2 %" finds them (22 results); "pain blanc" finds Metro's sliced white bread (48 results).
+    """
+    products = {}
+    for words in kind_search_words(label, kind):  # from the shortest to the longest
+        complete = True
+        for variant in sorted(spelling_variants(words)):
+            found = search_word(variant)
+            complete = complete and len(found) < MAX_RESULTS_PER_SEARCH
+            for product in found:
+                products[product["id"]] = product
+        if complete:
+            break  # épiceries.ca finds the letters in order: longer words only find products we have
+    return list(products.values())
+
+
 def pick_matching_products(user_choices, search_results, chains, kinds_per_word=None):
     """Return (price table, chains with old prices).
 
@@ -804,13 +836,25 @@ def pick_matching_products(user_choices, search_results, chains, kinds_per_word=
     Why the product detail (2026-10-29): the search shows ONE price per product (its cheapest
     chain), sometimes a sale that has ended (IGA milk shown 6,99 $, real price 8,79 $).
     The detail has the latest price of the product in EACH chain.
+    A word whose search was cut at MAX_RESULTS_PER_SEARCH is searched again with the words of the
+    chosen kind (2026-10-31, see search_chosen_kind).
     """
     words = list(user_choices)
     other_kinds = kinds_per_word or {}
 
+    # 0. A word with MAX_RESULTS_PER_SEARCH results or more (e.g. "lait") may have been cut: search
+    #    again with the chosen kind, e.g. "lait 2 %". Those products come first (almost all the kind).
+    cut = [word for word in words if len(search_results[word]) >= MAX_RESULTS_PER_SEARCH]
+    extra = dict(zip(cut, run_in_parallel(lambda word: search_chosen_kind(word, user_choices[word]),
+                                          cut, EPICERIES_WORKERS)))
+    products_per_word = {}
+    for word in words:
+        products = {p["id"]: p for p in extra.get(word, []) + search_results[word]}  # each product once
+        products_per_word[word] = list(products.values())
+
     # 1. The AI picks the products of the chosen kind (all the words at the same time)
     matching_per_word = run_in_parallel(
-        lambda word: find_matching_products(user_choices[word], search_results[word], other_kinds.get(word, [])),
+        lambda word: find_matching_products(user_choices[word], products_per_word[word], other_kinds.get(word, [])),
         words)
 
     to_check = {}  # word → (comparison unit, products to check)
