@@ -31,6 +31,12 @@
 #     Step 5 searches a cut word in that category (see search_all_items); Step 6 names the kinds
 #     like the stores do ("Lait 2 %", not "Lait de vache"). Step 5 also returns the cut words, so
 #     that Step 7 still searches them again (some products have no category).
+#   - 2026-11-01: Walmart had no eggs and no potatoes in Gustavo's test (G6V 4Z3). Walmart's eggs
+#     have no unit price on épiceries.ca: we divide the price by the number of eggs written on the
+#     package (see read_unit_price), and screen 4 shows that number when the size is missing
+#     ("30un", not "vendu au poids"). Step 7 also takes a kind under another store name ("Pommes de
+#     terre tout usage" for "Pommes de terre blanches"), but no canned version of a fresh product;
+#     a tie between 2 units no longer changes at random.
 
 import html                             # to show texts from the internet safely on the map
 import json                             # to read the stores file (data/stores_QC.json)
@@ -760,8 +766,12 @@ MATCH_PRODUCTS_INSTRUCTIONS = """You help a grocery price comparison app in Qué
 You receive the kind of product a shopper wants and a list of products from several stores
 (id | name | brand | size | words of the store link).
 Return the ids of ALL the products that are exactly this kind, in any chain, any brand, any size.
+Stores do not all name a kind the same way: also return the products that are this kind under
+another name (e.g. for "Pommes de terre blanches": "Pommes de terre tout usage", "à chair blanche").
 Do NOT include:
 - other kinds (e.g. for "Épinards frais": not frozen, not baby spinach);
+- canned, frozen or dried versions of a fresh product (e.g. canned potatoes for "Pommes de terre
+  blanches"), unless the wanted kind says so;
 - special versions (organic / biologique, lactose-free, UHT, ultra-filtered, flavoured, free-run eggs
   "poules en liberté", omega-3…), unless the wanted kind says so;
 - dishes, sauces, soups, juices or snacks that only contain the product.
@@ -790,16 +800,43 @@ def find_matching_products(chosen_kind, products, other_kinds=()):
     return [products_by_id[i] for i in answer.ids if i in products_by_id]
 
 
-def read_unit_price(product):
-    """Return (unit price, unit) from épiceries.ca, e.g. (0.44, "100g"), or (None, None) if missing.
-    Works for a product of the search and for a chain line of the product detail."""
+# A number of units written on a package, e.g. "12un", "12 ea", "30 compte", "12 oeufs". Walmart's
+# links write "œufs" without the "œ": ".../great-value-calibre-gros-12-ufs/..."
+UNITS_IN_PACKAGE = re.compile(r"\b(\d{1,3}) ?(?:un|unites?|ea|ct|compte|oeufs|ufs)\b")
+
+
+def units_in_package(line, product=None):
+    """The number of units written on a package: in the size or link of a chain line, or in the name,
+    size or link of its product, e.g. 12 for "Oeufs great value calibre gros" (link "...-12-ufs").
+    None if no number of units is written."""
+    for part in (line, product or {}):
+        text = plain(f"{part.get('name') or ''} {part.get('size') or ''} {link_words(part.get('link'))}")
+        found = UNITS_IN_PACKAGE.search(text)
+        if found:
+            return int(found.group(1))
+    return None
+
+
+def read_unit_price(line, product=None):
+    """Return (unit price, unit), e.g. (0.44, "100g"), or (None, None) if missing.
+    Works for a product of the search and for a chain line of the product detail
+    (product = the product of that line: its name can say how many units the package has).
+
+    The unit price comes from épiceries.ca. When épiceries.ca has none, but the package says how
+    many units it has, we divide: price ÷ units, e.g. 4,08 $ for 12 eggs → 0,34 $ per egg.
+    Why (test of 2026-11-01, G6V 4Z3): none of the 8 fresh Walmart eggs had a unit price on
+    épiceries.ca, so screen 3 said that Walmart had no eggs.
+    """
     # "raw" looks like "0.44/100g" or "2.49/unité" and uses the CURRENT price (sales included)
-    unit_price = product.get("unitPrice") or {}
+    unit_price = line.get("unitPrice") or {}
     raw = unit_price.get("raw") or ""
-    if "/" not in raw:
-        return None, None
-    value_text, unit = raw.split("/", 1)  # "0.44/100g" → "0.44" and "100g"
-    return float(value_text), unit
+    if "/" in raw:
+        value_text, unit = raw.split("/", 1)  # "0.44/100g" → "0.44" and "100g"
+        return float(value_text), unit
+    units = units_in_package(line, product)
+    if units and line.get("price"):
+        return round(float(line["price"]) / units, 2), "unité"
+    return None, None
 
 
 def products_to_check(matching, comparison_unit, chains):
@@ -917,11 +954,13 @@ def pick_matching_products(user_choices, search_results, chains, kinds_per_word=
             raise ValueError(f"No product '{chosen_kind}' found in the nearby stores.")
 
         # We can only compare prices in the SAME unit (100 g with 100 g, not 100 g with "unité").
-        # We use the unit that most matching products have.
+        # We use the unit that most matching products have. A tie → the first in alphabetical order
+        # ("100g" before "100ml"), so the unit does not change at random from one run to the next
+        # (2026-11-01: "Pommes de terre blanches" had 10 products in 100 g and 10 cans in 100 ml).
         units = [read_unit_price(p)[1] for p in matching if read_unit_price(p)[1] is not None]
         if not units:
             raise ValueError(f"No unit price available for '{chosen_kind}'.")
-        comparison_unit = max(set(units), key=units.count)  # the most frequent unit, e.g. "100g"
+        comparison_unit = max(sorted(set(units)), key=units.count)  # the most frequent unit, e.g. "100g"
         to_check[word] = (comparison_unit, products_to_check(matching, comparison_unit, chains))
 
     # 3. The latest price of each product in each chain (2 requests at a time)
@@ -940,18 +979,19 @@ def pick_matching_products(user_choices, search_results, chains, kinds_per_word=
             checked_ids.add(product["id"])
             for line in lines_per_id[product["id"]]:
                 chain = line["store"]
-                value, unit = read_unit_price(line)
+                value, unit = read_unit_price(line, product)
                 if chain not in chains or unit != comparison_unit:
                     continue  # a chain that is not near, or a price we cannot compare
                 if is_old(line):
                     old_chains.add(chain)
                     continue
                 recent_chains.add(chain)
+                package_units = units_in_package(line, product)  # e.g. 30 for Walmart's eggs, which have no size
                 offers[chain].append({
                     "kind": user_choices[word],
                     "name": product["name"],
                     "brand": product["brand"],
-                    "size": product["size"] or line["size"],
+                    "size": product["size"] or line["size"] or (f"{package_units}un" if package_units else None),
                     "price": line["price"],                   # what you pay for the package
                     "unit_price": value,                      # what we compare, e.g. 0.44
                     "unit": unit,                             # e.g. "100g"
