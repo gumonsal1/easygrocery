@@ -37,9 +37,15 @@
 #     ("30un", not "vendu au poids"). Step 7 also takes a kind under another store name ("Pommes de
 #     terre tout usage" for "Pommes de terre blanches"), but no canned version of a fresh product;
 #     a tie between 2 units no longer changes at random.
+#   - 2026-11-01 (quantities): Gustavo's test "24 boîtes de conserve de tomates, 50kg de riz, 12L d'eau"
+#     compared 1 kg / 1 L / 1 unit of each product and forgot "de conserve". Step 4 now also reads
+#     the quantity (50 "kg") and keeps "en conserve" as a detail; Step 8 compares the quantity asked
+#     and counts the packages to buy (7 bags of 8 kg), see apply_quantities(). Without a quantity,
+#     nothing changes.
 
 import html                             # to show texts from the internet safely on the map
 import json                             # to read the stores file (data/stores_QC.json)
+import math                             # to round up a number of packages (Step 8)
 import os                               # to read the secret key (environment variable)
 import re                               # to find patterns in texts, e.g. "2 %" or "biologique"
 import threading                        # one open connection to épiceries.ca per thread (Step 5)
@@ -464,11 +470,14 @@ def find_nearby_stores(latitude, longitude, radius_km):
 # =====================================================================
 
 # The answer MUST have this shape:
-# {"items": [{"search": "lait 2%", "details": ["biologique"], "category": 7}, {"search": "tomates", "details": [], "category": 1}]}
+# {"items": [{"search": "lait 2%", "details": ["biologique"], "category": 7, "quantity": 1, "unit": "l"},
+#            {"search": "tomates", "details": [], "category": 1, "quantity": 0, "unit": ""}]}
 class GroceryItem(BaseModel):
     search: str          # the product as stores write it, e.g. "lait 2%"
     details: list[str]   # the other wishes of the shopper, e.g. ["biologique"] (often empty)
     category: int        # the épiceries.ca category of the product, e.g. 7 (Lait); 0 = none fits
+    quantity: float      # how much the shopper wants, e.g. 50 for "50kg de riz"; 0 = the list does not say
+    unit: str            # the unit of that quantity: "kg", "g", "lb", "l", "ml" or "unité"; "" = not said
 
 
 class GroceryItems(BaseModel):
@@ -482,12 +491,19 @@ For each product, return:
 - "search": the product in 1 to 3 short French words, as Québec grocery stores write it in their
   product names, in lowercase, usually plural (e.g. "tomates", "épinards", "lait 2%", "pain blanc");
 - "details": the other wishes that change the product, in French as stores write them
-  (e.g. ["biologique"], ["sans lactose"], ["poules en liberté"]), or an empty list;
+  (e.g. ["biologique"], ["sans lactose"], ["poules en liberté"], ["en conserve"]), or an empty list;
 - "category": the number of the épiceries.ca category of the product itself, from the list below
-  (e.g. lait → 7 Lait, pain → 44 Pain, pommes de terre → 1 Légumes), or 0 if none fits.
+  (e.g. lait → 7 Lait, pain → 44 Pain, pommes de terre → 1 Légumes), or 0 if none fits;
+- "quantity" and "unit": how much the user wants, if the list says it. "unit" is "kg", "g", "lb", "l",
+  "ml", or "unité" for a number of packages, cans, bottles or pieces (e.g. "50kg de riz" → 50 and "kg",
+  "12L d'eau" → 12 and "l", "24 boîtes de tomates" → 24 and "unité", "1 douzaine d'oeufs" → 12 and
+  "unité"). No quantity → 0 and "".
 Rules:
 - Only the products the user asked for. Never add a product.
-- Remove quantities, sizes and brands (e.g. "2 kg of tomatoes" → "tomates").
+- Remove quantities, sizes and brands from "search" and "details" (e.g. "2 kg of tomatoes" → "tomates",
+  quantity 2, unit "kg"). But keep in "details" the words that change the product itself, such as
+  "en conserve", "surgelé" or "séché" (e.g. "24 boîtes de conserve de tomates" → search "tomates",
+  details ["en conserve"], quantity 24, unit "unité").
 - Keep in "search" the words that name the product itself (e.g. "lait 2%", "pain tranché", "tomates cerises");
   put the other wishes in "details" (e.g. "organic 2% milk" → search "lait 2%", details ["biologique"]).
 - If the text contains no grocery product, return an empty list.
@@ -501,7 +517,8 @@ def epiceries_categories():
 
 def understand_list(grocery_list):
     """Return the products of the list, e.g.
-    [{"label": "lait 2% biologique", "search": "lait 2%", "details": ["biologique"], "category": 7}].
+    [{"label": "lait 2% biologique", "search": "lait 2%", "details": ["biologique"], "category": 7,
+      "quantity": 1.0, "quantity_unit": "l"}].
 
     label = what the shopper wants (shown on the screens, and the key of the results);
     search + details = what we look for. Why two parts: épiceries.ca finds the exact letters
@@ -509,6 +526,8 @@ def understand_list(grocery_list):
     "lait 2%" and "lait bio" do (see search_words_of).
     category = the épiceries.ca category (None if the AI found none), used by Step 5 when a
     search has too many results (see search_all_items).
+    quantity + quantity_unit = how much the list asks, e.g. 50.0 and "kg" (None and None if it does
+    not say), used by Step 8 (see apply_quantities).
     """
     categories = epiceries_categories()
     instructions = UNDERSTAND_LIST_INSTRUCTIONS + "\n" + "\n".join(
@@ -524,7 +543,11 @@ def understand_list(grocery_list):
         if search:
             label = " ".join([search] + details)  # e.g. "lait 2% biologique"
             category = item.category if item.category in categories else None  # 0 or unknown → None
-            items[label] = {"label": label, "search": search, "details": details, "category": category}
+            # A quantity we can read, e.g. 50 "kg" (0, a negative number or an unknown unit → none)
+            unit = item.unit.strip().lower()
+            asked = item.quantity > 0 and read_size(f"{item.quantity:g}{unit}") is not None
+            items[label] = {"label": label, "search": search, "details": details, "category": category,
+                            "quantity": item.quantity if asked else None, "quantity_unit": unit if asked else None}
     if not items:
         raise ValueError(f"No grocery product found in: '{grocery_list}'")
     return list(items.values())
@@ -1019,13 +1042,122 @@ def pick_matching_products(user_choices, search_results, chains, kinds_per_word=
 
 # To compare fairly, each product counts as the SAME quantity in every store:
 # price per 100 g × 10 = price for 1 kg ; per 100 ml × 10 = 1 L ; otherwise 1 unit.
+# If the list says how much (e.g. "50kg de riz"), we compare that quantity instead (see apply_quantities).
 REFERENCE_QUANTITY = {"100g": (10, "1 kg"), "100ml": (10, "1 L")}
+
+# Each unit as an amount of grams, millilitres or units, e.g. "kg" = 1000 g, "lb" = 453.592 g
+UNIT_AMOUNTS = {"kg": (1000, "g"), "g": (1, "g"), "lb": (453.592, "g"), "l": (1000, "ml"), "ml": (1, "ml"),
+                "un": (1, "unité"), "ea": (1, "unité"), "unite": (1, "unité"), "unites": (1, "unité"),
+                "oeufs": (1, "unité")}
+# A size as épiceries.ca writes it (2026-11-01), e.g. "8kg", "1.89l", "796 ml", "12x500ml", "30un", "6 oeufs"
+SIZE_PATTERN = re.compile(r"(?:(\d+) ?x ?)?(\d+(?:[.,]\d+)?) ?(kg|g|lb|l|ml|un|ea|unites?|oeufs)")
+
+
+def read_size(size):
+    """A size, a quantity or a unit as (amount, base unit): "8kg" → (8000.0, "g"), "12x500ml" →
+    (6000.0, "ml"), "30un" → (30.0, "unité"), "100g" → (100.0, "g"), "unité" → (1.0, "unité").
+    None if we cannot read it (e.g. None, "Paquet de 4", "12oz")."""
+    text = plain(size).strip()
+    if text and not text[0].isdigit():
+        text = "1" + text  # a unit without a number, e.g. "unité" = 1 unit
+    found = SIZE_PATTERN.fullmatch(text)
+    if not found:
+        return None
+    count, number, unit = found.groups()
+    factor, base = UNIT_AMOUNTS[unit]
+    return int(count or 1) * float(number.replace(",", ".")) * factor, base
+
+
+def package_size(product):
+    """The size of a product's package in its base unit, e.g. 8000 (g) for a bag of 8 kg;
+    None if épiceries.ca has no size we can trust.
+
+    We trust a size only if it agrees with the unit price: price ÷ size ≈ unit price (10 % + half a cent).
+    Why (2026-11-01, J7V 8P7): the size is sometimes the size of ONE bottle of a pack. Maxi's 24 bottles
+    of water at 3,29 $ have the size "500ml" (and 0,03 $/100 ml): 12 L would have looked like 24 packs.
+    """
+    size, compared = read_size(product["size"]), read_size(product["unit"])
+    if not size or not compared or size[1] != compared[1]:
+        return None
+    price_per_unit = product["price"] / (size[0] / compared[0])  # e.g. 12,99 $ / (8000 g / 100 g)
+    if abs(price_per_unit - product["unit_price"]) > 0.005 + 0.10 * product["unit_price"]:
+        return None
+    return size[0]
+
+
+def apply_quantities(price_table, items):
+    """Return a copy of the price table where the products of a word with a quantity know it, e.g. for
+    "50kg de riz" and a bag of 8 kg: product["quantity"] = {"asked": (50.0, "kg"), "usual_size": None,
+    "amount": 500.0, "packages": 7}. The words without a quantity do not change.
+
+    amount = the asked quantity in the unit we compare (50 kg = 500 × 100 g), the SAME in every store.
+    None if we cannot convert it (e.g. "2 L" of a product sold per 100 g): then we compare
+    1 kg / 1 L / 1 unit, as without a quantity.
+    A number of packages ("24 boîtes" of tomatoes, compared per 100 ml) is multiplied by the size most
+    of the products found have (usual_size = (796.0, "ml")): 24 × 796 ml in every store.
+    packages = how many packages of THIS product make that quantity (rounded up: 50 kg = 7 bags of 8 kg),
+    None if its size is unknown or cannot be trusted (see package_size).
+    """
+    asked_per_word = {item["label"]: (item["quantity"], item["quantity_unit"])
+                      for item in items if item.get("quantity")}
+    table = {}
+    for word, row in price_table.items():
+        found = [product for product in row.values() if product is not None]
+        if word not in asked_per_word or not found:
+            table[word] = row  # no quantity: nothing changes
+            continue
+        number, unit = asked_per_word[word]
+        asked = read_size(f"{number:g}{unit}")   # e.g. (50000.0, "g")
+        compared = read_size(found[0]["unit"])   # e.g. (100.0, "g"): the same unit in every chain
+        usual_size = None
+        if compared is None:
+            asked_amount = None                   # a unit price unit we cannot read
+        elif asked[1] == compared[1]:
+            asked_amount = asked[0]               # e.g. 50 000 g
+        elif asked[1] == "unité":
+            # A number of packages: × the size most products have (a tie → the smallest), e.g. 796 ml
+            sizes = [package_size(p) for p in found + [other for p in found for other in p.get("others", [])]]
+            sizes = [size for size in sizes if size]
+            usual_size = (max(sorted(set(sizes)), key=sizes.count), compared[1]) if sizes else None
+            asked_amount = number * usual_size[0] if usual_size else None
+        else:
+            asked_amount = None                   # e.g. "2 L" of a product compared per 100 g
+        table[word] = {}
+        for chain, product in row.items():
+            if product is None:
+                table[word][chain] = None
+                continue
+            size = package_size(product)
+            packages = math.ceil(asked_amount / size - 1e-9) if asked_amount and size else None
+            table[word][chain] = {**product, "quantity": {
+                "asked": (number, unit),
+                "usual_size": usual_size,
+                "amount": asked_amount / compared[0] if asked_amount else None,  # e.g. 500 (× 100 g)
+                "packages": packages,
+            }}
+    return table
 
 
 def reference_cost(product):
-    """Cost of the reference quantity of a product, e.g. $0.55/100g → $5.50 for 1 kg."""
+    """Cost of the quantity we compare: the quantity asked in the list (e.g. 50 kg of rice:
+    $0.16/100g × 500 = $80.00), else the reference quantity (e.g. $0.55/100g → $5.50 for 1 kg)."""
+    amount = (product.get("quantity") or {}).get("amount")
+    if amount:
+        return product["unit_price"] * amount
     multiplier, label = REFERENCE_QUANTITY.get(product["unit"], (1, "1 " + product["unit"]))
     return product["unit_price"] * multiplier
+
+
+def to_pay(product):
+    """What the shopper pays for a product: its packages (e.g. 7 bags × $12.99 = $90.93); if we cannot count
+    the packages, the unit price × the asked quantity, but at least ONE package (2026-11-01: for 1 L of milk
+    at Walmart, a jug of about 4 L without size: $8.16, not $2.00); ONE package if the list asks no quantity."""
+    quantity = product.get("quantity") or {}
+    if quantity.get("packages"):
+        return product["price"] * quantity["packages"]
+    if quantity.get("amount"):
+        return max(product["price"], product["unit_price"] * quantity["amount"])
+    return product["price"]
 
 
 def best_option(price_table, max_stores, store_distances):
@@ -1053,7 +1185,7 @@ def best_option(price_table, max_stores, store_distances):
                     "stores": stores,
                     "items": items,
                     "total": round(sum(reference_cost(p) for chain, p in items.values()), 2),
-                    "package_total": round(sum(p["price"] for chain, p in items.values()), 2),
+                    "package_total": round(sum(to_pay(p) for chain, p in items.values()), 2),
                     "distance_km": round(sum(store_distances[chain] for chain in stores), 2),
                     "missing": missing,
                 }
@@ -1092,7 +1224,7 @@ def rank_single_stores(price_table, store_distances):
             "stores": [chain],
             "items": items,
             "total": round(sum(reference_cost(p) for c, p in items.values()), 2),
-            "package_total": round(sum(p["price"] for c, p in items.values()), 2),
+            "package_total": round(sum(to_pay(p) for c, p in items.values()), 2),
             "distance_km": store_distances[chain],
             "missing": [word for word in price_table if word not in items],
             "missing_here": [word for word in available if word not in items],
@@ -1169,10 +1301,28 @@ def explain_result(chosen_letter, options, language="English"):
     chosen_name = "one single store, chosen by the shopper" if chosen_letter == "U" else chosen_letter
     facts = [f"Chosen option: {chosen_name}, stores: {store_names(option)}, "
              f"total distance {option['distance_km']} km."]
+    with_quantity = False  # True if the list asked a quantity of a product (e.g. 50 kg of rice)
     for search_word, (chain, product) in option["items"].items():
-        facts.append(f"- {product['kind']} at {CHAIN_NAMES[chain]}: {product['name']}, "
-                     f"${product['price']:.2f} (${product['unit_price']:.2f}/{product['unit']})")
-    facts.append(f"Same-quantity total: ${option['total']:.2f}. Packages total: ${option['package_total']:.2f}.")
+        fact = (f"- {product['kind']} at {CHAIN_NAMES[chain]}: {product['name']}, "
+                f"${product['price']:.2f} (${product['unit_price']:.2f}/{product['unit']})")
+        quantity = product.get("quantity")
+        if quantity and quantity["amount"]:
+            with_quantity = True
+            number, unit = quantity["asked"]
+            if quantity["usual_size"]:  # e.g. "24 packages of 796 ml"
+                size, base = quantity["usual_size"]
+                fact += f"; quantity asked: {number:g} packages of {size:g} {base}"
+            else:                       # e.g. "50 kg", "12 units"
+                fact += f"; quantity asked: {number:g} {'units' if unit == 'unité' else unit}"
+            fact += f" = ${reference_cost(product):.2f}"
+            if quantity["packages"]:
+                fact += f", {quantity['packages']} packages to buy = ${to_pay(product):.2f}"
+        facts.append(fact)
+    if with_quantity:
+        facts.append(f"Total for the quantities of the list (1 kg / 1 L / 1 unit of the other products): "
+                     f"${option['total']:.2f}. To pay for the packages: ${option['package_total']:.2f}.")
+    else:
+        facts.append(f"Same-quantity total: ${option['total']:.2f}. Packages total: ${option['package_total']:.2f}.")
     missing_here = option.get("missing_here", [])  # only "U": products this store does not sell
     if missing_here:
         # Its total is for fewer products: a "saving" compared with a complete store would be false

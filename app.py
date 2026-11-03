@@ -116,6 +116,59 @@ def brand_and_size(product):
     return size
 
 
+UNIT_TEXTS = {"l": "L", "unité": "unités"}  # how the screens write the unit of a quantity (kg, g, lb, ml stay)
+
+
+def number_text(number):
+    """French number: 1.5 → "1,5", 24.0 → "24"."""
+    return f"{number:g}".replace(".", ",")
+
+
+def asked_text(number, unit):
+    """A quantity of the list, in French: (50.0, "kg") → "50 kg", (1.5, "l") → "1,5 L", (24.0, "unité") → "24 unités"."""
+    if unit == "unité" and number == 1:
+        return "1 unité"
+    return f"{number_text(number)} {UNIT_TEXTS.get(unit, unit)}"
+
+
+def compared_text(quantity):
+    """The quantity compared for a product (see eg.apply_quantities): "50 kg", or "24 × 796 ml" for
+    24 cans of the size most stores sell."""
+    number, unit = quantity["asked"]
+    if quantity["usual_size"]:
+        size, base = quantity["usual_size"]  # e.g. (796.0, "ml"), (1890.0, "ml") → "1,89 L"
+        if size >= 1000:
+            size, base = size / 1000, "kg" if base == "g" else "l"
+        return f"{number_text(number)} × {asked_text(round(size, 3), base)}"
+    return asked_text(number, unit)
+
+
+def compared_note():
+    """The note under the totals of screen 3: which quantity of each product they are for."""
+    asked, not_converted, others = [], [], False
+    for word, row in st.session_state.price_table.items():
+        product = next((p for p in row.values() if p is not None), None)
+        quantity = (product or {}).get("quantity")
+        if quantity and quantity["amount"]:
+            asked.append(f"{word} : {compared_text(quantity)}")
+        elif product is not None:
+            others = True  # compared for 1 kg / 1 L / 1 unit
+            if quantity:   # e.g. "2 L" of a product sold per 100 g
+                not_converted.append(f"{word} ({asked_text(*quantity['asked'])})")
+    if not asked and not not_converted:  # the list asks no quantity
+        text = ("⚖️ Prix pour 1 kg / 1 L / 1 unité de chaque produit, pour comparer équitablement. "
+                "Le prix des emballages est dans le détail.")
+    else:
+        compared = [f"les quantités de votre liste ({' · '.join(asked)})"] if asked else []
+        if others:
+            compared.append(f"1 kg / 1 L / 1 unité {'des autres produits' if asked else 'de chaque produit'}")
+        text = f"⚖️ Prix pour {' et pour '.join(compared)}, pour comparer équitablement."
+        if not_converted:
+            text += f" Quantité non convertie : {', '.join(not_converted)}."
+        text += " Le nombre d'emballages à acheter est dans le détail."
+    st.markdown(f'<p class="eg-note">{html.escape(text)}</p>', unsafe_allow_html=True)
+
+
 def old_prices_note():
     """Say which nearby chains are not compared because épiceries.ca has not read them for a long time."""
     old = st.session_state.get("old_price_chains", [])
@@ -266,6 +319,10 @@ elif stage == "clarify":
         st.caption(f"📍 Position approximative : centre de la zone {st.session_state.postal_code[:3]} "
                    "(les distances sont approximatives).")
 
+    # The quantities of the list, shown with each product, e.g. "riz" → " (50 kg)"
+    asked = {item["label"]: f" ({asked_text(item['quantity'], item['quantity_unit'])})"
+             for item in st.session_state.grocery_items if item.get("quantity")}
+
     # One question per product with 2 or more kinds (1 kind → no question)
     choices = {}
     with st.container(border=True):
@@ -274,11 +331,11 @@ elif stage == "clarify":
             wanted = st.session_state.wanted_kinds.get(word)
             if len(kinds) == 1:
                 choices[word] = kinds[0]
-                st.markdown(f"**{word}** : {kinds[0]} ✓")
+                st.markdown(f"**{word}**{asked.get(word, '')} : {kinds[0]} ✓")
             else:
                 # Selected first: the choice made before (back on this screen), else the wanted kind
                 previous = st.session_state.get("user_choices", {}).get(word, wanted or kinds[0])
-                choices[word] = st.pills(f"Quel type de « {word} » ?", kinds, default=previous,
+                choices[word] = st.pills(f"Quel type de « {word} »{asked.get(word, '')} ?", kinds, default=previous,
                                          required=True, key=f"kind_{word}")
             if wanted is None:
                 st.caption(f"⚠️ Nous n'avons pas trouvé exactement « {word} » : choisissez le type le plus proche.")
@@ -294,7 +351,8 @@ elif stage == "clarify":
                     choices, st.session_state.search_results, st.session_state.nearby_chains,
                     st.session_state.kinds_per_word,  # kinds NOT to pick
                     cut_words=st.session_state.cut_words)  # searched again with the chosen kind
-                # Step 8 — options A, B, C (math)
+                # Step 8 — the quantities of the list (e.g. 50 kg of rice = 7 bags of 8 kg), then options A, B, C (math)
+                price_table = eg.apply_quantities(price_table, st.session_state.grocery_items)
                 store_distances = {s["chain"]: s["distance_km"] for s in st.session_state.nearby_stores}
                 options = eg.calculate_options(price_table, store_distances)
                 # "Trajet unique": also the cost in each store, to choose one (math only, no AI)
@@ -337,9 +395,7 @@ elif stage == "options":
                 st.session_state.chosen_letter = letter
                 go_to("result")
 
-    st.markdown('<p class="eg-note">⚖️ Prix pour 1 kg / 1 L / 1 unité de chaque produit, '
-                "pour comparer équitablement. Le prix des emballages est dans le détail.</p>",
-                unsafe_allow_html=True)
+    compared_note()
     old_prices_note()
     missing = next(o["missing"] for o in options.values() if o is not None)
     if missing:
@@ -395,9 +451,7 @@ elif stage == "stores":
                 st.session_state.chosen_store = option  # kept apart from the options A, B, C
                 go_to("result")
 
-    st.markdown('<p class="eg-note">⚖️ Prix pour 1 kg / 1 L / 1 unité de chaque produit, '
-                "pour comparer équitablement. Le prix des emballages est dans le détail.</p>",
-                unsafe_allow_html=True)
+    compared_note()
     old_prices_note()
     if ranking and ranking[0]["missing"] != ranking[0]["missing_here"]:
         # Products missing in every store (the same list for all stores)
@@ -471,8 +525,21 @@ elif stage == "result":
                                       f"{money(other['price'])}{old})")
                     other_choices = (f"  \n<span class='eg-note'>↳ Si ce produit manque : {' ou '.join(others)}</span>"
                                      if others else "")
+                    # The quantity of the list (e.g. 50 kg of rice): how many packages, and what they cost
+                    for_quantity = ""
+                    quantity = product.get("quantity")
+                    if quantity and quantity["amount"] and quantity["packages"]:
+                        for_quantity = (f"  \n🧮 Pour {compared_text(quantity)} : {quantity['packages']} × "
+                                        f"{money(product['price'])} = **{money(eg.to_pay(product))}**")
+                    elif quantity and quantity["amount"]:
+                        # Size unknown or not trusted (e.g. a pack of 24 bottles with the size of one bottle)
+                        for_quantity = (f"  \n🧮 Pour {compared_text(quantity)} : ≈ **{money(eg.to_pay(product))}** "
+                                        "(nombre d'emballages inconnu : vérifiez le format en magasin)")
+                    elif quantity:
+                        for_quantity = (f"  \n🧮 Quantité « {asked_text(*quantity['asked'])} » non convertie : "
+                                        "prix d'un emballage")
                     st.markdown(f"[{product['name']}]({product['link']}) · {brand_and_size(product)} — "
-                                f"**{money(product['price'])}**  \n"
+                                f"**{money(product['price'])}**{for_quantity}  \n"
                                 f"<span class='eg-note'>{product['kind']} · "
                                 f"{money(product['unit_price'])}/{product['unit']}{read_on}{sale}</span>{other_choices}",
                                 unsafe_allow_html=True)
