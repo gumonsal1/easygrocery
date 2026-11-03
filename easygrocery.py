@@ -42,6 +42,10 @@
 #     the quantity (50 "kg") and keeps "en conserve" as a detail; Step 8 compares the quantity asked
 #     and counts the packages to buy (7 bags of 8 kg), see apply_quantities(). Without a quantity,
 #     nothing changes.
+#   - 2026-11-02: in a list of 584 rices, the AI skipped all of IGA's ("Compliments Riz long graines
+#     blanches 2 kg") and IGA looked "sans riz". Step 7 now gives a second chance to a nearby chain
+#     with no product of a kind: the AI looks again at the products of this chain only. There, it
+#     also took precooked rice ("précuit"): kept only if the AI picked some in the other stores.
 
 import html                             # to show texts from the internet safely on the map
 import json                             # to read the stores file (data/stores_QC.json)
@@ -569,6 +573,11 @@ def is_organic(text):
     return re.search(r"\b(bio|biologiques?|organic)\b", plain(text)) is not None
 
 
+def is_precooked(text):
+    """True if a text says precooked or instant, e.g. "Riz précuit blanc", "Riz instantané", "Riz instant"."""
+    return re.search(r"\b(pre-?cuit|instantane|instant)e?s?\b", plain(text)) is not None
+
+
 def link_words(link):
     """The words of a store link, e.g. ".../produits/natrel-lait-2---partiellement-écrémé-biologique-2-l"
     → "natrel lait 2 partiellement écrémé biologique 2 l".
@@ -930,6 +939,39 @@ def search_chosen_kind(label, kind):
     return list(products.values())
 
 
+def add_offers(offers, products, lines_per_id, kind, comparison_unit, recent_chains, old_chains):
+    """Add to offers ({chain: list of offers}) the recent price of each product in each of these chains.
+    lines_per_id = the product details (see product_details). recent_chains / old_chains get the
+    chains seen with a recent / an old price (see is_old)."""
+    checked_ids = set()  # each product once (the AI could give the same id twice)
+    for product in products:
+        if product["id"] in checked_ids:
+            continue
+        checked_ids.add(product["id"])
+        for line in lines_per_id[product["id"]]:
+            chain = line["store"]
+            value, unit = read_unit_price(line, product)
+            if chain not in offers or unit != comparison_unit:
+                continue  # a chain that is not near, or a price we cannot compare
+            if is_old(line):
+                old_chains.add(chain)
+                continue
+            recent_chains.add(chain)
+            package_units = units_in_package(line, product)  # e.g. 30 for Walmart's eggs, which have no size
+            offers[chain].append({
+                "kind": kind,
+                "name": product["name"],
+                "brand": product["brand"],
+                "size": product["size"] or line["size"] or (f"{package_units}un" if package_units else None),
+                "price": line["price"],                   # what you pay for the package
+                "unit_price": value,                      # what we compare, e.g. 0.44
+                "unit": unit,                             # e.g. "100g"
+                "link": store_link(line["link"] or product["link"]),  # the product page in THIS chain
+                "date": line["date"][:10],                # when épiceries.ca read this price
+                "discounted": line["discounted"],         # True = on sale
+            })
+
+
 def pick_matching_products(user_choices, search_results, chains, kinds_per_word=None, cut_words=()):
     """Return (price table, chains with old prices).
 
@@ -945,7 +987,8 @@ def pick_matching_products(user_choices, search_results, chains, kinds_per_word=
     chain), sometimes a sale that has ended (IGA milk shown 6,99 $, real price 8,79 $).
     The detail has the latest price of the product in EACH chain.
     A word whose search was cut is searched again with the words of the chosen kind
-    (2026-10-31, see search_chosen_kind).
+    (2026-10-31, see search_chosen_kind). A nearby chain with no product of a kind gets a second
+    chance: the AI looks again at the products of this chain only (2026-11-02, see step 5).
     """
     words = list(user_choices)
     other_kinds = kinds_per_word or {}
@@ -967,6 +1010,7 @@ def pick_matching_products(user_choices, search_results, chains, kinds_per_word=
         words)
 
     to_check = {}  # word → (comparison unit, products to check)
+    precooked_ok = {}  # word → True if the AI picked precooked products (for the second chance, see 5.)
     for word, matching in zip(words, matching_per_word):
         chosen_kind = user_choices[word]
         # 2. Organic rule (plain Python, in case the AI misses it): organic products only
@@ -975,6 +1019,7 @@ def pick_matching_products(user_choices, search_results, chains, kinds_per_word=
         matching = [p for p in matching if is_organic(product_text(p)) == wants_organic]
         if not matching:
             raise ValueError(f"No product '{chosen_kind}' found in the nearby stores.")
+        precooked_ok[word] = any(is_precooked(product_text(p)) for p in matching)
 
         # We can only compare prices in the SAME unit (100 g with 100 g, not 100 g with "unité").
         # We use the unit that most matching products have. A tie → the first in alphabetical order
@@ -990,39 +1035,48 @@ def pick_matching_products(user_choices, search_results, chains, kinds_per_word=
     ids = sorted({p["id"] for unit, products in to_check.values() for p in products})
     lines_per_id = dict(zip(ids, run_in_parallel(product_details, ids, EPICERIES_WORKERS)))
 
-    # 4. In each nearby chain, the product with the lowest unit price (+ the next ones: "others")
-    price_table = {}
+    # 4. In each nearby chain, the products of this kind with a recent price there
+    offers_per_word = {}  # word → {chain → offers}
     recent_chains, old_chains = set(), set()
     for word, (comparison_unit, products) in to_check.items():
-        offers = {chain: [] for chain in chains}  # chain → the products of this kind with a recent price there
-        checked_ids = set()  # each product once (the AI could give the same id twice)
-        for product in products:
-            if product["id"] in checked_ids:
-                continue
-            checked_ids.add(product["id"])
-            for line in lines_per_id[product["id"]]:
-                chain = line["store"]
-                value, unit = read_unit_price(line, product)
-                if chain not in chains or unit != comparison_unit:
-                    continue  # a chain that is not near, or a price we cannot compare
-                if is_old(line):
-                    old_chains.add(chain)
-                    continue
-                recent_chains.add(chain)
-                package_units = units_in_package(line, product)  # e.g. 30 for Walmart's eggs, which have no size
-                offers[chain].append({
-                    "kind": user_choices[word],
-                    "name": product["name"],
-                    "brand": product["brand"],
-                    "size": product["size"] or line["size"] or (f"{package_units}un" if package_units else None),
-                    "price": line["price"],                   # what you pay for the package
-                    "unit_price": value,                      # what we compare, e.g. 0.44
-                    "unit": unit,                             # e.g. "100g"
-                    "link": store_link(line["link"] or product["link"]),  # the product page in THIS chain
-                    "date": line["date"][:10],                # when épiceries.ca read this price
-                    "discounted": line["discounted"],         # True = on sale
-                })
+        offers_per_word[word] = {chain: [] for chain in chains}
+        add_offers(offers_per_word[word], products, lines_per_id, user_choices[word], comparison_unit,
+                   recent_chains, old_chains)
 
+    # 5. Second chance: a nearby chain got NO product of a kind, but the list has products of this
+    #    chain → the AI looks again at the products of this chain only (a much shorter list).
+    #    Why (2026-11-01, J7V 8P7): in a list of 584 rices, the AI skipped all of IGA's, named
+    #    differently ("Compliments Riz long graines blanches 2 kg"), and IGA looked "sans riz".
+    #    Most searches have no empty chain, so no extra AI call.
+    only_old = old_chains - recent_chains  # e.g. Super C: its prices are not compared
+    empty = [(word, chain) for word in to_check for chain in chains
+             if not offers_per_word[word][chain] and chain not in only_old
+             and any(p["store"] == chain for p in products_per_word[word])]
+    found_again = run_in_parallel(
+        lambda pair: find_matching_products(user_choices[pair[0]],
+                                            [p for p in products_per_word[pair[0]] if p["store"] == pair[1]],
+                                            other_kinds.get(pair[0], [])),
+        empty)
+    to_check_again = {}  # (word, chain) → products to check
+    for (word, chain), matching in zip(empty, found_again):
+        # Same organic rule as in 2. + precooked rule: with IGA's rices only, the AI also took
+        # precooked and instant rice (real test of 2026-11-02), left out in all the other stores.
+        # Giving it the names picked in 1. did not help, so plain Python: precooked products only
+        # if 1. picked some too (e.g. for the kind "Riz précuit").
+        wants_organic = is_organic(user_choices[word])
+        matching = [p for p in matching if is_organic(product_text(p)) == wants_organic
+                    and (precooked_ok[word] or not is_precooked(product_text(p)))]
+        to_check_again[(word, chain)] = products_to_check(matching, to_check[word][0], [chain])
+    new_ids = sorted({p["id"] for products in to_check_again.values() for p in products} - set(lines_per_id))
+    lines_per_id.update(zip(new_ids, run_in_parallel(product_details, new_ids, EPICERIES_WORKERS)))
+    for (word, chain), products in to_check_again.items():
+        # {chain: …} = only this chain gets offers (the list is the same object as in offers_per_word)
+        add_offers({chain: offers_per_word[word][chain]}, products, lines_per_id, user_choices[word],
+                   to_check[word][0], recent_chains, old_chains)
+
+    # 6. In each nearby chain, the product with the lowest unit price (+ the next ones: "others")
+    price_table = {}
+    for word, offers in offers_per_word.items():
         price_table[word] = {}
         for chain, chain_offers in offers.items():
             if not chain_offers:
