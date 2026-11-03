@@ -46,6 +46,10 @@
 #     blanches 2 kg") and IGA looked "sans riz". Step 7 now gives a second chance to a nearby chain
 #     with no product of a kind: the AI looks again at the products of this chain only. There, it
 #     also took precooked rice ("précuit"): kept only if the AI picked some in the other stores.
+#   - 2026-11-02 (G1V 2M2): épiceries.ca wrote the unit price of Walmart's "Pâtes spaghetti great value"
+#     in cents with a broken "¢" ("49.0Â¢/100g") and the search stopped with an error. Unit prices in
+#     cents are now read (49¢ → 0,49 $), a text that is not a number is ignored, and a chain's price
+#     of 0 $ ("0.00/100g", the same spaghetti in the detail) is not compared.
 
 import html                             # to show texts from the internet safely on the map
 import json                             # to read the stores file (data/stores_QC.json)
@@ -849,13 +853,30 @@ def units_in_package(line, product=None):
     return None
 
 
+def read_price_text(text):
+    """A unit price written by épiceries.ca → dollars, or None if it is not a number:
+    "0.44" → 0.44, "49.0¢" → 0.49 (cents), "abc" → None.
+
+    Why (2026-11-02, G1V 2M2): Walmart's "Pâtes spaghetti great value" had "49.0Â¢/100g" in the search
+    ("¢" with a broken letter), and the whole search stopped with an error.
+    """
+    text = text.strip()
+    cents = text.endswith("¢")
+    try:
+        value = float(text.rstrip("¢").rstrip("Â").strip())  # "Â¢" = "¢" read with the wrong encoding
+    except ValueError:
+        return None
+    return round(value / 100, 4) if cents else value
+
+
 def read_unit_price(line, product=None):
     """Return (unit price, unit), e.g. (0.44, "100g"), or (None, None) if missing.
     Works for a product of the search and for a chain line of the product detail
     (product = the product of that line: its name can say how many units the package has).
 
-    The unit price comes from épiceries.ca. When épiceries.ca has none, but the package says how
-    many units it has, we divide: price ÷ units, e.g. 4,08 $ for 12 eggs → 0,34 $ per egg.
+    The unit price comes from épiceries.ca. When épiceries.ca has none (or a wrong one, see
+    read_price_text), but the package says how many units it has, we divide: price ÷ units,
+    e.g. 4,08 $ for 12 eggs → 0,34 $ per egg.
     Why (test of 2026-11-01, G6V 4Z3): none of the 8 fresh Walmart eggs had a unit price on
     épiceries.ca, so screen 3 said that Walmart had no eggs.
     """
@@ -864,7 +885,12 @@ def read_unit_price(line, product=None):
     raw = unit_price.get("raw") or ""
     if "/" in raw:
         value_text, unit = raw.split("/", 1)  # "0.44/100g" → "0.44" and "100g"
-        return float(value_text), unit
+        # 0 $ is kept here: many search lines have "0.00" (56 of 600 rices on 2026-11-02) while the
+        # product detail has the real price. They sort first in products_to_check, so they are checked;
+        # add_offers skips a 0 $ price.
+        value = read_price_text(value_text)
+        if value is not None:
+            return value, unit
     units = units_in_package(line, product)
     if units and line.get("price"):
         return round(float(line["price"]) / units, 2), "unité"
@@ -951,8 +977,8 @@ def add_offers(offers, products, lines_per_id, kind, comparison_unit, recent_cha
         for line in lines_per_id[product["id"]]:
             chain = line["store"]
             value, unit = read_unit_price(line, product)
-            if chain not in offers or unit != comparison_unit:
-                continue  # a chain that is not near, or a price we cannot compare
+            if chain not in offers or unit != comparison_unit or not value:
+                continue  # a chain that is not near, or a price we cannot compare (0 $: see read_unit_price)
             if is_old(line):
                 old_chains.add(chain)
                 continue
