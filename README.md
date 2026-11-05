@@ -35,6 +35,8 @@ Projet universitaire — HEC Montréal, cours TECH 60711 (automne 2026).
 
 **Sortie en trajet unique : « Vos magasins ».** Chaque épicerie à proximité avec le coût de la liste chez elle, la moins chère d'abord ; celles où il manque un produit sont à la fin (« Il manque ici »). L'utilisateur choisit un magasin.
 
+**Temporaire (5 novembre 2026) : « 🔍 Comment ce prix est calculé ».** Sous chaque option et chaque magasin de l'écran 3, le détail du total, produit par produit : prix unitaire × quantité comparée = coût (ex. riz chez Maxi : 0,16 $/100g × 500 (50 kg) = 80,00 $), puis ce qu'on paie en emballages entiers (7 × 12,99 $ = 90,93 $). Pour l'enlever : `SHOW_CALCULATION = False` au début de `app.py`.
+
 Ensuite, l'application affiche la **liste détaillée** (quel produit, dans quel magasin, à quel prix, avec 2 autres choix dans le même magasin si un produit manque), une **carte** des magasins et une courte **explication** écrite par l'IA.
 
 **Exemple réel (21 octobre 2026, H2X 1Y4, 5 km, « épinards frais » + « tomates rouges ») :**

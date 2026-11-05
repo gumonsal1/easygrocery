@@ -5,6 +5,7 @@
 #   2. "Précisions"   — which kind of each product (all questions on one screen)
 #   3. "Vos 3 options" — options A, B, C as cards ("trajet multiple")
 #      or "Vos magasins" — every nearby store, best first ("trajet unique")
+#      (temporary: "Comment ce prix est calculé" under each total, see SHOW_CALCULATION)
 #   4. "Votre liste"  — shopping list per store + map + AI explanation
 # How:  all the logic comes from easygrocery.py (import easygrocery as eg).
 #       This file only shows screens and remembers the results.
@@ -54,6 +55,10 @@ TRIP_TYPES = {"multiple": "🗺️ Trajet multiple (jusqu'à 3 magasins)", "uniq
 STEP_NAMES = {"form": (1, "Accueil"), "clarify": (2, "Précisions"),
               "options": (3, "Vos 3 options"), "stores": (3, "Vos magasins"),
               "result": (4, "Votre liste et la carte")}
+
+# Temporary (2026-11-05, asked by Gustavo): screen 3 shows how each total is calculated, product
+# by product (see show_calculation). False → hidden again, nothing else changes.
+SHOW_CALCULATION = True
 
 # A little CSS for the "modern" look of the mockup (big prices, small grey notes)
 st.markdown("""
@@ -175,6 +180,37 @@ def old_prices_note():
     if old:
         names = ", ".join(eg.CHAIN_NAMES[chain] for chain in old)
         st.caption(f"⏳ Non comparé : {names} (prix d'épiceries.ca vieux de plus de {eg.MAX_PRICE_AGE_DAYS} jours).")
+
+
+def show_calculation(option):
+    """How the total of an option is calculated (screen 3, only if SHOW_CALCULATION): for each product,
+    unit price × the quantity compared = its cost (eg.reference_cost); the total adds these costs.
+    "À payer" counts the whole packages to buy (eg.to_pay), so it can be a little different."""
+    if not SHOW_CALCULATION:
+        return
+    with st.expander("🔍 Comment ce prix est calculé"):
+        lines = []
+        for word, (chain, product) in option["items"].items():
+            quantity = product.get("quantity") or {}
+            if quantity.get("amount"):  # the quantity of the list, e.g. 500 × 100 g for 50 kg
+                times, compared = quantity["amount"], compared_text(quantity)
+            else:                       # 1 kg / 1 L / 1 unit
+                times, compared = eg.REFERENCE_QUANTITY.get(product["unit"], (1, "1 " + product["unit"]))
+            if quantity.get("packages"):
+                to_pay = f"{quantity['packages']} × {money(product['price'])} = {money(eg.to_pay(product))}"
+            elif quantity.get("amount"):
+                to_pay = f"≈ {money(eg.to_pay(product))} (nombre d'emballages inconnu)"
+            else:
+                to_pay = f"1 emballage = {money(product['price'])}"
+            # "nowrap": the cards of the 3 options are narrow, keep "(50 kg)" and "= 80,00 $" on one line
+            lines.append(f"**{html.escape(word)}** · {eg.CHAIN_NAMES[chain]}  \n"
+                         f"{money(product['unit_price'])}/{product['unit']} × {number_text(round(times, 2))} "
+                         f"<span style='white-space:nowrap'>({compared})</span> "
+                         f"<span style='white-space:nowrap'>= <b>{money(eg.reference_cost(product))}</b></span>  \n"
+                         f"<span class='eg-note'>à payer : {to_pay}</span>")
+        lines.append(f"**Total = {money(option['total'])}** (la même quantité dans chaque épicerie)  \n"
+                     f"<span class='eg-note'>À payer (emballages entiers) ≈ {money(option['package_total'])}</span>")
+        st.markdown("\n\n".join(lines), unsafe_allow_html=True)
 
 
 def show_error(problem):
@@ -394,6 +430,7 @@ elif stage == "options":
                          type="primary" if option["total"] == cheapest else "secondary"):
                 st.session_state.chosen_letter = letter
                 go_to("result")
+            show_calculation(option)
 
     compared_note()
     old_prices_note()
@@ -450,6 +487,7 @@ elif stage == "stores":
                 st.session_state.chosen_letter = "U"
                 st.session_state.chosen_store = option  # kept apart from the options A, B, C
                 go_to("result")
+            show_calculation(option)
 
     compared_note()
     old_prices_note()
