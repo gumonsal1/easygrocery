@@ -52,6 +52,10 @@
 #     of 0 $ ("0.00/100g", the same spaghetti in the detail) is not compared.
 #   - 2026-11-10 (H3Z 2Y5): Maxi's eggs had no other choice on screen 4, because Step 7 checked only
 #     the cheapest product of each chain. It now checks the 3 cheapest of each chain (see products_to_check).
+#   - 2026-11-10 (J4K 1N1): with "Great Value beurre de peanut, Selection fromage cheddar, Sans Nom jus
+#     d'orange", the brands were removed without a word (on purpose: we compare equivalent products of
+#     all brands). Step 4 now also returns the brand written in the list, and screen 2 tells the
+#     shopper that brands are not taken into account.
 
 import html                             # to show texts from the internet safely on the map
 import json                             # to read the stores file (data/stores_QC.json)
@@ -488,6 +492,7 @@ class GroceryItem(BaseModel):
     category: int        # the épiceries.ca category of the product, e.g. 7 (Lait); 0 = none fits
     quantity: float      # how much the shopper wants, e.g. 50 for "50kg de riz"; 0 = the list does not say
     unit: str            # the unit of that quantity: "kg", "g", "lb", "l", "ml" or "unité"; "" = not said
+    brand: str           # the brand written in the list, e.g. "Great Value"; "" = none (2026-11-10)
 
 
 class GroceryItems(BaseModel):
@@ -508,6 +513,8 @@ For each product, return:
   "ml", or "unité" for a number of packages, cans, bottles or pieces (e.g. "50kg de riz" → 50 and "kg",
   "12L d'eau" → 12 and "l", "24 boîtes de tomates" → 24 and "unité", "1 douzaine d'oeufs" → 12 and
   "unité"). No quantity → 0 and "".
+- "brand": the brand the user wrote for this product, as written (e.g. "Great Value beurre de peanut"
+  → "Great Value"), or "" if none. The app does not search brands: it only tells the user.
 Rules:
 - Only the products the user asked for. Never add a product.
 - Remove quantities, sizes and brands from "search" and "details" (e.g. "2 kg of tomatoes" → "tomates",
@@ -528,7 +535,7 @@ def epiceries_categories():
 def understand_list(grocery_list):
     """Return the products of the list, e.g.
     [{"label": "lait 2% biologique", "search": "lait 2%", "details": ["biologique"], "category": 7,
-      "quantity": 1.0, "quantity_unit": "l"}].
+      "quantity": 1.0, "quantity_unit": "l", "brand": None}].
 
     label = what the shopper wants (shown on the screens, and the key of the results);
     search + details = what we look for. Why two parts: épiceries.ca finds the exact letters
@@ -538,6 +545,8 @@ def understand_list(grocery_list):
     search has too many results (see search_all_items).
     quantity + quantity_unit = how much the list asks, e.g. 50.0 and "kg" (None and None if it does
     not say), used by Step 8 (see apply_quantities).
+    brand = the brand written in the list, e.g. "Great Value" (None if none). Not searched (we compare
+    equivalent products of all brands): screen 2 only says that brands are not taken into account.
     """
     categories = epiceries_categories()
     instructions = UNDERSTAND_LIST_INSTRUCTIONS + "\n" + "\n".join(
@@ -557,7 +566,8 @@ def understand_list(grocery_list):
             unit = item.unit.strip().lower()
             asked = item.quantity > 0 and read_size(f"{item.quantity:g}{unit}") is not None
             items[label] = {"label": label, "search": search, "details": details, "category": category,
-                            "quantity": item.quantity if asked else None, "quantity_unit": unit if asked else None}
+                            "quantity": item.quantity if asked else None, "quantity_unit": unit if asked else None,
+                            "brand": item.brand.strip() or None}
     if not items:
         raise ValueError(f"No grocery product found in: '{grocery_list}'")
     return list(items.values())

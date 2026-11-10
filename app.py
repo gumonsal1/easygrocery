@@ -359,6 +359,12 @@ elif stage == "clarify":
     asked = {item["label"]: f" ({asked_text(item['quantity'], item['quantity_unit'])})"
              for item in st.session_state.grocery_items if item.get("quantity")}
 
+    # Brands written in the list, e.g. "Great Value (beurre d'arachide)": not searched, only said (2026-11-10)
+    brands = [f"{item['brand']} ({item['label']})" for item in st.session_state.grocery_items if item.get("brand")]
+    if brands:
+        st.caption(f"ℹ️ Marques non prises en compte : {', '.join(brands)}. EpicerIA compare les produits "
+                   "équivalents de toutes les marques pour trouver le prix le plus bas.")
+
     # One question per product with 2 or more kinds (1 kind → no question)
     choices = {}
     with st.container(border=True):
