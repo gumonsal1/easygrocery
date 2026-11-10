@@ -50,6 +50,8 @@
 #     in cents with a broken "¢" ("49.0Â¢/100g") and the search stopped with an error. Unit prices in
 #     cents are now read (49¢ → 0,49 $), a text that is not a number is ignored, and a chain's price
 #     of 0 $ ("0.00/100g", the same spaghetti in the detail) is not compared.
+#   - 2026-11-10 (H3Z 2Y5): Maxi's eggs had no other choice on screen 4, because Step 7 checked only
+#     the cheapest product of each chain. It now checks the 3 cheapest of each chain (see products_to_check).
 
 import html                             # to show texts from the internet safely on the map
 import json                             # to read the stores file (data/stores_QC.json)
@@ -899,15 +901,18 @@ def read_unit_price(line, product=None):
 
 def products_to_check(matching, comparison_unit, chains):
     """The matching products whose latest prices we ask épiceries.ca: the CHECKED_PER_PRODUCT
-    cheapest (search price), plus the cheapest that the search shows in each nearby chain
-    (e.g. store brands like Compliments, sold in one chain only)."""
+    cheapest (search price), plus the 1 + OTHER_CHOICES cheapest that the search shows in each
+    nearby chain (e.g. store brands like Compliments, sold in one chain only).
+
+    Why 1 + OTHER_CHOICES (2026-11-10, H3Z 2Y5): with only the cheapest of each chain, Maxi's eggs
+    had no other choice on screen 4, although the list had 7 Maxi eggs of that kind.
+    Cost: +5 to +10 product details, about +2 to +4 s on click 2 (3 lists measured)."""
     same_unit = [p for p in matching if read_unit_price(p)[1] == comparison_unit]
     by_price = sorted(same_unit, key=lambda p: read_unit_price(p)[0])
     chosen = by_price[:CHECKED_PER_PRODUCT]
     for chain in chains:
         in_chain = [p for p in by_price if p["store"] == chain]
-        if in_chain and in_chain[0] not in chosen:
-            chosen.append(in_chain[0])
+        chosen += [p for p in in_chain[:1 + OTHER_CHOICES] if p not in chosen]
     return chosen
 
 
