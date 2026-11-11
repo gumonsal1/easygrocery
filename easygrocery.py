@@ -56,6 +56,9 @@
 #     d'orange", the brands were removed without a word (on purpose: we compare equivalent products of
 #     all brands). Step 4 now also returns the brand written in the list, and screen 2 tells the
 #     shopper that brands are not taken into account.
+#   - 2026-11-11 (G5B 1A1): for "2 poulets entiers", screen 2 said "Nous n'avons pas trouvé exactement
+#     « poulets entiers »" although the kind "Poulet entier" was found: the detail "entiers" (plural) was
+#     compared letter by letter. says_details() now ignores a final plural "s" or "x".
 
 import html                             # to show texts from the internet safely on the map
 import json                             # to read the stores file (data/stores_QC.json)
@@ -753,14 +756,22 @@ Rules:
 - If the product itself does not appear at all, return an empty list."""
 
 
+def without_plural(text):
+    """The text without accents and without the final "s" or "x" of its words (3 letters or more),
+    e.g. "Poulets entiers" → "poulet entier", "Gâteaux" → "gateau"."""
+    return re.sub(r"(\w{2,})[sx]\b", r"\1", plain(text))
+
+
 def says_details(kind, details):
     """True if a kind says every detail the shopper asked for,
-    e.g. "Lait 2 % m.g. biologique" says ["biologique"] (and ["bio"])."""
+    e.g. "Lait 2 % m.g. biologique" says ["biologique"] (and ["bio"]).
+
+    Singular or plural is the same detail (2026-11-11: "Poulet entier" says ["entiers"])."""
     for detail in details:
         if is_organic(detail):
             if not is_organic(kind):
                 return False
-        elif plain(detail) not in plain(kind):
+        elif without_plural(detail) not in without_plural(kind):
             return False
     return True
 

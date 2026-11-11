@@ -379,7 +379,10 @@ elif stage == "clarify":
                 previous = st.session_state.get("user_choices", {}).get(word, wanted or kinds[0])
                 choices[word] = st.pills(f"Quel type de « {word} »{asked.get(word, '')} ?", kinds, default=previous,
                                          required=True, key=f"kind_{word}")
-            if wanted is None:
+            if wanted is None and len(kinds) == 1:
+                # Only one kind: nothing to choose (2026-11-11, « poulets entiers »)
+                st.caption(f"⚠️ Nous n'avons pas trouvé exactement « {word} » : voici le type le plus proche.")
+            elif wanted is None:
                 st.caption(f"⚠️ Nous n'avons pas trouvé exactement « {word} » : choisissez le type le plus proche.")
 
     left, right = st.columns([1, 2])
