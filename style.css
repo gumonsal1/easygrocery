@@ -1,0 +1,107 @@
+/* style.css — the look of the EpicerIA website (sizes, cards, steps). Read by app.py on every screen.
+   The colors of buttons, pills and inputs are in .streamlit/config.toml ("market green").
+   2026-11-11: written after a look at the 4 screens: the big prices of the mockup were shown small
+   (Streamlit's own rule for "p" was stronger than ours), so our rules now start with ".stMarkdown". */
+
+:root {
+  --eg-green: #0F6E56;      /* same as primaryColor in config.toml */
+  --eg-green-dark: #085041;
+  --eg-mint: #E1F5EE;
+  --eg-soft: #F1F7F4;
+  --eg-border: #D9E5DF;
+  --eg-text: #1F2A24;
+  --eg-muted: #5F6B65;
+  --eg-warn-text: #7A4B00;
+  --eg-warn-back: #FFF3D1;
+}
+
+/* The page: a little wider than Streamlit's "centered" (46rem), less empty space at the top */
+[data-testid="stMainBlockContainer"] {max-width: 56rem; padding-top: 3.5rem; padding-bottom: 3rem;}
+
+/* Streamlit pulls the next element 1rem up after a text block (it expects a last paragraph with a 1rem
+   margin). Our blocks end with other elements: "eg-block" gives this space back. */
+.stMarkdown .eg-block {margin-bottom: 1rem;}
+.stMarkdown .eg-block.eg-close {margin-bottom: 0.6rem;}  /* a title: closer to what it names */
+
+/* ---------- Header: logo, name, the 4 steps ---------- */
+.stMarkdown .eg-header {display: flex; align-items: center; gap: 0.9rem; margin-bottom: 1.1rem;}
+.stMarkdown .eg-logo {width: 3.25rem; height: 3.25rem; flex: none; border-radius: 1rem; background: var(--eg-green);
+                      display: flex; align-items: center; justify-content: center; font-size: 1.7rem;
+                      box-shadow: 0 4px 12px rgba(15, 110, 86, 0.25);}
+.stMarkdown .eg-header .eg-name {font-size: 1.9rem; font-weight: 700; line-height: 1.1; margin: 0; padding: 0;
+                                   letter-spacing: -0.02em; color: var(--eg-text);}
+.stMarkdown .eg-header .eg-name b {color: var(--eg-green); font-weight: 700;}
+.stMarkdown .eg-header p.eg-tagline {font-size: 0.95rem; color: var(--eg-muted); margin: 0.15rem 0 0 0;}
+
+.stMarkdown ol.eg-steps {display: flex; list-style: none; margin: 0; padding: 0;}
+.stMarkdown ol.eg-steps li {flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0.3rem;
+                            position: relative; margin: 0; padding: 0; font-size: 0.85rem; color: var(--eg-muted);}
+/* the line between two steps (drawn to the left of every step but the first) */
+.stMarkdown ol.eg-steps li + li::before {content: ""; position: absolute; top: 0.95rem; right: 50%; width: 100%;
+                                         height: 2px; background: var(--eg-border);}
+.stMarkdown ol.eg-steps li.eg-done::before, .stMarkdown ol.eg-steps li.eg-now::before {background: var(--eg-green);}
+.stMarkdown .eg-dot {width: 1.9rem; height: 1.9rem; border-radius: 50%; display: flex; align-items: center;
+                     justify-content: center; font-weight: 600; font-size: 0.9rem; position: relative; z-index: 1;
+                     background: #FFFFFF; border: 2px solid var(--eg-border); color: var(--eg-muted);}
+.stMarkdown li.eg-done .eg-dot {background: var(--eg-mint); border-color: var(--eg-green); color: var(--eg-green-dark);}
+.stMarkdown li.eg-now .eg-dot {background: var(--eg-green); border-color: var(--eg-green); color: #FFFFFF;
+                               box-shadow: 0 0 0 4px var(--eg-mint);}
+.stMarkdown ol.eg-steps li.eg-now {color: var(--eg-text); font-weight: 600;}
+
+/* ---------- Small texts used on every screen ---------- */
+.stMarkdown .eg-title {font-size: 1.35rem; font-weight: 700; line-height: 1.3; margin: 0.2rem 0 0 0; padding: 0;
+                         letter-spacing: 0; color: var(--eg-text);}
+.stMarkdown p.eg-subtitle {font-size: 0.95rem; color: var(--eg-muted); margin: 0.1rem 0 0 0;}
+.stMarkdown p.eg-label {font-size: 0.85rem; color: var(--eg-muted); margin: 0;}
+.stMarkdown p.eg-price {font-size: 2rem; font-weight: 700; line-height: 1.15; margin: 0.25rem 0 0.1rem 0;
+                        color: var(--eg-text); letter-spacing: -0.01em;}
+.stMarkdown p.eg-price.eg-medium {font-size: 1.5rem;}
+.stMarkdown p.eg-stores {font-size: 1rem; font-weight: 600; margin: 0 0 0.5rem 0;}
+.stMarkdown .eg-note {font-size: 0.8rem; color: var(--eg-muted);}
+.stMarkdown .eg-badge {display: inline-block; background: var(--eg-mint); color: var(--eg-green-dark);
+                       font-size: 0.8rem; font-weight: 600; padding: 2px 10px; border-radius: 999px;}
+.stMarkdown .eg-badge.eg-grey {background: var(--eg-soft); color: var(--eg-muted); font-weight: 400;}
+.stMarkdown .eg-best {display: inline-block; background: var(--eg-green); color: #FFFFFF; font-size: 0.75rem;
+                      font-weight: 600; padding: 2px 10px; border-radius: 999px; margin-bottom: 0.35rem;}
+.stMarkdown .eg-best.eg-hidden {visibility: hidden;}  /* keeps the same height in the other cards */
+
+/* ---------- Screen 1: how it works + the chains ---------- */
+.stMarkdown .eg-how {display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.75rem;
+                     margin-top: 0.5rem;}
+.stMarkdown .eg-how > div {background: var(--eg-soft); border-radius: 1rem; padding: 0.9rem 1rem;}
+.stMarkdown .eg-how p {margin: 0; font-size: 0.9rem; color: var(--eg-muted);}
+.stMarkdown .eg-how p.eg-how-title {font-weight: 600; color: var(--eg-text); font-size: 1rem; margin-bottom: 0.15rem;}
+.stMarkdown .eg-chips {display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem;}
+.stMarkdown .eg-chip {background: #FFFFFF; border: 1px solid var(--eg-border); border-radius: 999px;
+                      padding: 2px 12px; font-size: 0.85rem; color: var(--eg-text);}
+.stMarkdown .eg-chip small {color: var(--eg-muted); font-size: 0.8rem;}
+
+/* ---------- Screen 2: the nearby stores ---------- */
+.stMarkdown .eg-box {background: var(--eg-soft); border-radius: 1rem; padding: 0.9rem 1rem;}
+.stMarkdown .eg-box p {margin: 0; font-weight: 600;}
+
+/* ---------- Screen 3: the best card or store gets a green frame ---------- */
+[class*="st-key-best_"] {border: 2px solid var(--eg-green) !important; background: #F7FCFA;
+                         box-shadow: 0 6px 18px rgba(15, 110, 86, 0.12);}
+
+/* ---------- Screen 4: one product = name and price on a line, small notes under it ---------- */
+.stMarkdown .eg-item {padding: 0.7rem 0; border-top: 1px solid var(--eg-border);}
+.stMarkdown .eg-item-top {display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem;}
+.stMarkdown .eg-item-top a {font-weight: 600;}
+.stMarkdown .eg-item-price {font-weight: 700; font-size: 1.05rem; white-space: nowrap; color: var(--eg-text);}
+.stMarkdown .eg-item .eg-quantity {font-size: 0.9rem; margin-top: 0.15rem;}
+.stMarkdown .eg-item .eg-warn {display: inline-block; font-size: 0.8rem; color: var(--eg-warn-text);
+                               background: var(--eg-warn-back); border-radius: 0.5rem; padding: 1px 8px; margin: 0.2rem 0;}
+.stMarkdown .eg-store-head {display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem;}
+.stMarkdown .eg-store-name {font-size: 1.1rem; font-weight: 600; margin-right: 0.5rem;}
+.stMarkdown .eg-total {display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem;
+                       background: var(--eg-mint); color: var(--eg-green-dark); border-radius: 1rem;
+                       padding: 0.75rem 1rem; font-weight: 600;}
+.stMarkdown .eg-total span.eg-total-price {font-size: 1.4rem; font-weight: 700; white-space: nowrap;}
+
+/* Phones: the names of the steps take too much room, keep only the one of the current step */
+@media (max-width: 30rem) {
+  .stMarkdown ol.eg-steps li {font-size: 0.75rem;}
+  .stMarkdown ol.eg-steps li:not(.eg-now) .eg-step-name {display: none;}
+  .stMarkdown .eg-header .eg-name {font-size: 1.6rem;}
+}

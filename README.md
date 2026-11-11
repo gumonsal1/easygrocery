@@ -168,6 +168,7 @@ La **Partie 3** du notebook contient 6 tests automatiques (sans IA) : lecture de
 ├── test_gemini_epiceries.py   ← premier test de connexion épiceries.ca + Gemini
 ├── easygrocery.py             ← les fonctions (copiées du notebook), utilisées par le site web
 ├── app.py                     ← le site web Streamlit, en français (4 écrans)
+├── style.css                  ← l'apparence du site (tailles, cartes, les 4 étapes en haut de l'écran)
 ├── .streamlit/config.toml     ← les couleurs du site (vert « marché »)
 ├── update_stores.py           ← télécharge (à la main) la liste des épiceries du Québec depuis OpenStreetMap
 ├── data/stores_QC.json        ← cette liste (créée par update_stores.py ; © OpenStreetMap, ODbL)

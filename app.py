@@ -9,6 +9,7 @@
 #   4. "Votre liste"  — shopping list per store + map + AI explanation
 # How:  all the logic comes from easygrocery.py (import easygrocery as eg).
 #       This file only shows screens and remembers the results.
+#       The look (sizes, cards, the 4 steps) is in style.css; the colors in .streamlit/config.toml.
 # Run:  py -m streamlit run app.py
 #
 # Important Streamlit idea: the WHOLE script runs again after every click.
@@ -18,6 +19,7 @@
 import html
 import os
 from datetime import date
+from pathlib import Path
 
 import streamlit as st
 
@@ -52,24 +54,17 @@ DISCLAIMER = (
 OPTION_TITLES = {"A": "Un seul magasin", "B": "Le moins cher", "C": "Équilibré (2 magasins max)",
                  "U": "Trajet unique"}  # "U" = the store chosen on the "Vos magasins" screen
 TRIP_TYPES = {"multiple": "🗺️ Trajet multiple (jusqu'à 3 magasins)", "unique": "🏪 Trajet unique (1 magasin)"}
-STEP_NAMES = {"form": (1, "Accueil"), "clarify": (2, "Précisions"),
-              "options": (3, "Vos 3 options"), "stores": (3, "Vos magasins"),
-              "result": (4, "Votre liste et la carte")}
+STEPS = ["Accueil", "Précisions", "Comparaison", "Votre liste"]  # the 4 steps drawn at the top of every screen
+STEP_NUMBERS = {"form": 1, "clarify": 2, "options": 3, "stores": 3, "result": 4}  # the step of each screen
 
 # Temporary (2026-11-05, asked by Gustavo): screen 3 shows how each total is calculated, product
 # by product (see show_calculation). False → hidden again, nothing else changes.
 SHOW_CALCULATION = True
 
-# A little CSS for the "modern" look of the mockup (big prices, small grey notes)
-st.markdown("""
-<style>
-.eg-price {font-size: 2rem; font-weight: 600; margin: 0.2rem 0;}
-.eg-label {font-size: 0.85rem; color: #5F6B65; margin: 0;}
-.eg-badge {display: inline-block; background: #E1F5EE; color: #085041; font-size: 0.8rem;
-           padding: 2px 10px; border-radius: 999px;}
-.eg-note {font-size: 0.8rem; color: #5F6B65;}
-</style>
-""", unsafe_allow_html=True)
+# The "modern" look of the mockup (big prices, cards, the 4 steps): the rules are in style.css,
+# the file next to this one. They are sent first, so that the screen is never drawn without them.
+st.markdown(f"<style>{Path(__file__).with_name('style.css').read_text(encoding='utf-8')}</style>",
+            unsafe_allow_html=True)
 
 
 def money(amount):
@@ -110,6 +105,15 @@ def french_date(iso_date):
 def days_ago(iso_date):
     """How many days ago a date was: "2026-10-22" → 8 (on 2026-10-30)."""
     return (date.today() - date.fromisoformat(iso_date)).days
+
+
+def product_link(product):
+    """The name of a product as a link to its page on the store's website (opens in a new tab).
+    html.escape: the name and the link come from épiceries.ca, we show them as plain text (safety)."""
+    name = no_math(html.escape(product["name"]))
+    if not product.get("link"):
+        return f"<b>{name}</b>"
+    return f'<a href="{html.escape(product["link"])}" target="_blank" rel="noopener noreferrer">{name}</a>'
 
 
 def brand_and_size(product):
@@ -213,6 +217,30 @@ def show_calculation(option):
         st.markdown("\n\n".join(lines), unsafe_allow_html=True)
 
 
+def show_header(step_number):
+    """The top of every screen: the logo, the name, and the 4 steps (✓ = done, green = where we are)."""
+    steps = ""
+    for number, name in enumerate(STEPS, start=1):
+        state = "eg-done" if number < step_number else "eg-now" if number == step_number else ""
+        mark = "✓" if number < step_number else number
+        steps += f'<li class="{state}"><span class="eg-dot">{mark}</span><span class="eg-step-name">{name}</span></li>'
+    # One piece of HTML without line breaks (a blank line would end the HTML for Streamlit).
+    # The name is written "Epicer" + "IA" so that "IA" can be green.
+    st.markdown(
+        '<div class="eg-block"><div class="eg-header"><div class="eg-logo">🛒</div><div>'
+        f'<p class="eg-name" role="heading" aria-level="1">{APP_NAME[:-2]}<b>{APP_NAME[-2:]}</b></p>'
+        '<p class="eg-tagline">Votre épicerie au meilleur prix, tout près de chez vous</p></div></div>'
+        f'<ol class="eg-steps" aria-label="Étape {step_number} sur 4">{steps}</ol></div>', unsafe_allow_html=True)
+
+
+def show_title(title, subtitle=""):
+    """The title of a screen, with a short grey sentence under it."""
+    text = f'<p class="eg-title" role="heading" aria-level="2">{html.escape(title)}</p>'
+    if subtitle:
+        text += f'<p class="eg-subtitle">{html.escape(subtitle)}</p>'
+    st.markdown(f'<div class="eg-block eg-close">{text}</div>', unsafe_allow_html=True)
+
+
 def show_error(problem):
     """Show a clear message in French (the functions raise errors in English)."""
     text = str(problem)
@@ -266,13 +294,10 @@ stage = st.session_state.stage
 
 
 # =====================================================================
-# Header (every screen): title + progress bar
+# Header (every screen): logo + name + the 4 steps
 # =====================================================================
 
-st.title(f"🛒 {APP_NAME}")
-st.caption("Votre épicerie au meilleur prix, tout près de chez vous")
-step_number, step_name = STEP_NAMES[stage]
-st.progress(step_number / 4, text=f"Étape {step_number} sur 4 · {step_name}")
+show_header(STEP_NUMBERS[stage])
 
 
 # =====================================================================
@@ -289,7 +314,7 @@ if stage == "form":
                         format_func=TRIP_TYPES.get)
         grocery_text = st.text_area("📝 Votre liste (français, anglais ou texte libre)",
                                     placeholder="épinards, tomates")
-        submitted = st.form_submit_button("🔍 Trouver les meilleurs prix", type="primary")
+        submitted = st.form_submit_button("🔍 Trouver les meilleurs prix", type="primary", width="stretch")
 
     if submitted:
         try:
@@ -340,16 +365,33 @@ if stage == "form":
         except Exception as problem:  # any error → clear message, the user can try again
             show_error(problem)
 
+    # Under the form: how the site works in 3 steps, and the chains we look for near the user
+    chains = "".join(f'<span class="eg-chip">{name}</span>' for name in eg.CHAIN_NAMES.values())
+    st.markdown(
+        '<div class="eg-block"><div class="eg-how">'
+        '<div><p class="eg-how-title">📝 1. Écrivez votre liste</p>'
+        '<p>En français, en anglais ou en texte libre, avec ou sans quantités.</p></div>'
+        '<div><p class="eg-how-title">🧠 2. Précisez vos produits</p>'
+        "<p>L'IA lit votre liste et vous propose les types de chaque produit.</p></div>"
+        '<div><p class="eg-how-title">💰 3. Comparez les prix</p>'
+        '<p>Un seul magasin ou plusieurs : choisissez, puis suivez votre liste et la carte.</p></div></div>'
+        '<p class="eg-label" style="margin-top: 1rem">Épiceries recherchées près de chez vous :</p>'
+        f'<div class="eg-chips">{chains}</div></div>', unsafe_allow_html=True)
+
 
 # =====================================================================
 # Screen 2 — Précisions: which kind of each product (all on one screen)
 # =====================================================================
 
 elif stage == "clarify":
-    stores_text = ", ".join(f"{eg.CHAIN_NAMES[s['chain']]} ({km(s['distance_km'])})"
-                            for s in st.session_state.nearby_stores)
-    st.info(f"🏪 {len(st.session_state.nearby_stores)} épiceries à moins de "
-            f"{st.session_state.radius_km:g} km : {stores_text}")
+    show_title("Précisez vos produits", "Choisissez le type voulu pour chaque produit de votre liste.")
+    # The nearby stores, each one as a small label: "IGA 1,5 km"
+    nearby_stores = st.session_state.nearby_stores
+    chips = "".join(f'<span class="eg-chip">{eg.CHAIN_NAMES[s["chain"]]} <small>{km(s["distance_km"])}</small></span>'
+                    for s in nearby_stores)
+    count = "1 épicerie" if len(nearby_stores) == 1 else f"{len(nearby_stores)} épiceries"
+    st.markdown(f'<div class="eg-box eg-block"><p>🏪 {count} à moins de {st.session_state.radius_km:g} km</p>'
+                f'<div class="eg-chips">{chips}</div></div>', unsafe_allow_html=True)
     if eg.LOCATION_PROVIDER == "geonames":
         # The GeoNames file only knows the zone (3 first characters): distances are approximate
         st.caption(f"📍 Position approximative : centre de la zone {st.session_state.postal_code[:3]} "
@@ -388,7 +430,7 @@ elif stage == "clarify":
     left, right = st.columns([1, 2])
     if left.button("← Nouvelle recherche"):
         new_search()
-    if right.button("Comparer les prix →", type="primary"):
+    if right.button("Comparer les prix →", type="primary", width="stretch"):
         try:
             with st.spinner("Comparaison des prix dans chaque épicerie…"):
                 # Step 7 — the matching product in each chain (AI + latest prices of each chain)
@@ -419,24 +461,29 @@ elif stage == "options":
     # The cheapest possible option gets the trophy
     cheapest = min((o["total"] for o in options.values() if o is not None))
 
+    show_title("Vos 3 options", "La même liste, trois façons de l'acheter.")
     columns = st.columns(3)
     for column, (letter, option) in zip(columns, options.items()):
-        with column.container(border=True):
+        is_best = option is not None and option["total"] == cheapest
+        # key "best_…" → the green frame (see style.css); height="stretch" → the 3 cards have the same height
+        with column.container(border=True, height="stretch", key=f"{'best_' if is_best else ''}card_{letter}"):
+            # The same first line in the 3 cards (hidden if not the best), so that the prices stay side by side
+            ribbon = f'<span class="eg-best{"" if is_best else " eg-hidden"}">🏆 Meilleur prix</span>'
+            label = f'<p class="eg-label">{letter} · {OPTION_TITLES[letter]}</p>'
             if option is None:
-                st.markdown(f'<p class="eg-label">{letter} · {OPTION_TITLES[letter]}</p>', unsafe_allow_html=True)
-                st.markdown("**Impossible**")
-                st.caption("Aucun magasin n'a toute votre liste.")
+                st.markdown(f'<div class="eg-block">{ribbon}{label}<p class="eg-price eg-medium">Impossible</p>'
+                            "<p class='eg-label'>Aucun magasin n'a toute votre liste.</p></div>", unsafe_allow_html=True)
                 continue
-            trophy = "🏆 " if option["total"] == cheapest else ""
-            st.markdown(f'<p class="eg-label">{trophy}{letter} · {OPTION_TITLES[letter]}</p>'
-                        f'<p class="eg-price">{money(option["total"])}</p>', unsafe_allow_html=True)
-            st.markdown(eg.store_names(option))
+            stores = len(option["stores"])
             if option_a is not None and option["total"] < option_a["total"]:
                 saving = option_a["total"] - option["total"]
-                st.markdown(f'<span class="eg-badge">−{money(saving)} · {len(option["stores"])} magasins</span>',
-                            unsafe_allow_html=True)
-            if st.button("Choisir", key=f"choose_{letter}",
-                         type="primary" if option["total"] == cheapest else "secondary"):
+                badge = f'<span class="eg-badge">−{money(saving)} · {stores} magasins</span>'
+            else:
+                badge = f'<span class="eg-badge eg-grey">{stores} {"magasin" if stores == 1 else "magasins"}</span>'
+            st.markdown(f'<div class="eg-block">{ribbon}{label}<p class="eg-price">{money(option["total"])}</p>'
+                        f'<p class="eg-stores">{eg.store_names(option)}</p>{badge}</div>', unsafe_allow_html=True)
+            if st.button("Choisir", key=f"choose_{letter}", width="stretch",
+                         type="primary" if is_best else "secondary"):
                 st.session_state.chosen_letter = letter
                 go_to("result")
             show_calculation(option)
@@ -462,7 +509,7 @@ elif stage == "stores":
     ranking = st.session_state.ranking
     best_single = st.session_state.options["A"]  # cheapest store that has the whole list (or None)
 
-    st.markdown("Un seul arrêt : voici ce que coûte votre liste dans chaque épicerie à proximité.")
+    show_title("Vos magasins", "Un seul arrêt : voici ce que coûte votre liste dans chaque épicerie à proximité.")
     incomplete_title_shown = False
     for option in ranking:
         chain = option["stores"][0]
@@ -472,27 +519,29 @@ elif stage == "stores":
             st.caption("Ces épiceries n'ont pas toute votre liste :")
             incomplete_title_shown = True
         is_best = best_single is not None and option["stores"] == best_single["stores"]
-        with st.container(border=True):
+        # key "best_…" → the green frame (see style.css)
+        with st.container(border=True, key=f"{'best_' if is_best else ''}store_{chain}"):
             left, middle, right = st.columns([3, 2, 1.3], vertical_alignment="center")
             trophy = "🏆 " if is_best else ""
-            left.markdown(f"**{trophy}{eg.CHAIN_NAMES[chain]}**  \n"
-                          f"<span class='eg-note'>{km(option['distance_km'])}</span>", unsafe_allow_html=True)
+            left.markdown(f'<div class="eg-block"><b class="eg-store-name">{trophy}{eg.CHAIN_NAMES[chain]}</b>'
+                          f'<span class="eg-chip">{km(option["distance_km"])}</span></div>', unsafe_allow_html=True)
             if missing_here:
                 # Fewer products → a lower total: shown small, so it does not look cheaper
                 found = len(option["items"])
                 wanted = found + len(missing_here)
-                middle.markdown(f'<p class="eg-label">{money(option["total"])} pour {found} '
+                middle.markdown(f'<div class="eg-block"><p class="eg-label">{money(option["total"])} pour {found} '
                                 f'{"produit" if found == 1 else "produits"} sur {wanted}</p>'
-                                f"<span class='eg-note'>⚠️ Il manque ici : {html.escape(', '.join(missing_here))}</span>",
-                                unsafe_allow_html=True)
+                                f'<span class="eg-note">⚠️ Il manque ici : {html.escape(", ".join(missing_here))}</span>'
+                                '</div>', unsafe_allow_html=True)
             else:
-                middle.markdown(f'<p class="eg-price" style="font-size:1.5rem">{money(option["total"])}</p>',
-                                unsafe_allow_html=True)
+                note = ""
                 if best_single is not None and not is_best:
                     extra = round(option["total"] - best_single["total"], 2)
                     note = f"+{money(extra)} par rapport au moins cher" if extra > 0 else "même prix que le moins cher"
-                    middle.markdown(f'<span class="eg-note">{note}</span>', unsafe_allow_html=True)
-            if right.button("Choisir", key=f"choose_store_{chain}", type="primary" if is_best else "secondary"):
+                middle.markdown(f'<div class="eg-block"><p class="eg-price eg-medium">{money(option["total"])}</p>'
+                                f'<span class="eg-note">{note}</span></div>', unsafe_allow_html=True)
+            if right.button("Choisir", key=f"choose_store_{chain}", width="stretch",
+                            type="primary" if is_best else "secondary"):
                 st.session_state.chosen_letter = "U"
                 st.session_state.chosen_store = option  # kept apart from the options A, B, C
                 go_to("result")
@@ -534,63 +583,74 @@ elif stage == "result":
                 store["address"] = found
                 store["approximate_address"] = True
 
+    products, stores = len(option["items"]), len(option["stores"])
+    summary = (f"{products} {'produit' if products == 1 else 'produits'} à acheter dans "
+               f"{stores} {'magasin' if stores == 1 else 'magasins'}")
     if letter == "U":
-        st.subheader(f"{OPTION_TITLES[letter]} · {eg.store_names(option)}")
+        show_title(f"{OPTION_TITLES[letter]} · {eg.store_names(option)}", summary)
     else:
-        st.subheader(f"Option {letter} · {OPTION_TITLES[letter]} · {eg.store_names(option)}")
-    left, right = st.columns(2)
+        show_title(f"Option {letter} · {OPTION_TITLES[letter]} · {eg.store_names(option)}", summary)
+    left, right = st.columns([3, 2])
 
     # Left: what to buy in each store
     with left:
         for chain in option["stores"]:
             store = stores_by_chain[chain]
             with st.container(border=True):
-                st.markdown(f"**{eg.CHAIN_NAMES[chain]}** · {km(store['distance_km'])}  \n"
-                            f"<span class='eg-note'>{french_address(store)}</span>", unsafe_allow_html=True)
+                # The whole card is ONE piece of HTML without line breaks (a blank line would end the HTML
+                # for Streamlit): the store, then one block per product
+                card = (f'<div class="eg-store-head"><b class="eg-store-name">{eg.CHAIN_NAMES[chain]}</b>'
+                        f'<span class="eg-chip">{km(store["distance_km"])}</span></div>'
+                        f'<div class="eg-note">{html.escape(french_address(store))}</div>')
                 for word, (item_chain, product) in option["items"].items():
                     if item_chain != chain:
                         continue
                     # When épiceries.ca read this price in this chain, and if it is a sale
-                    read_on = ""
+                    read_on, old_price = "", ""
                     if product.get("date"):
                         age = days_ago(product["date"])
                         if age > eg.OLD_PRICE_WARNING_DAYS:
                             # Read more than a week ago: the sale may have ended, or the product may be out of
                             # stock (test of 2026-10-30: 3 such IGA products were "en rupture de stock")
-                            read_on = (f" · ⚠️ prix relevé le {french_date(product['date'])} (il y a {age} jours) : "
-                                       "vérifiez le prix et la disponibilité")
+                            old_price = (f'<div class="eg-warn">⚠️ Prix relevé le {french_date(product["date"])} '
+                                         f'(il y a {age} jours) : vérifiez le prix et la disponibilité</div>')
                         else:
                             read_on = f" · prix relevé le {french_date(product['date'])}"
-                    sale = " · en rabais" if product.get("discounted") else ""
+                    sale = ' · <span class="eg-badge">en rabais</span>' if product.get("discounted") else ""
                     # Other products of the same kind in this store, in case this one is missing (2026-10-30)
                     others = []
                     for other in product.get("others", []):
                         old = ""
                         if other.get("date") and days_ago(other["date"]) > eg.OLD_PRICE_WARNING_DAYS:
                             old = f", ⚠️ prix du {french_date(other['date'])}"
-                        others.append(f"[{other['name']}]({other['link']}) ({brand_and_size(other)}, "
-                                      f"{money(other['price'])}{old})")
-                    other_choices = (f"  \n<span class='eg-note'>↳ Si ce produit manque : {' ou '.join(others)}</span>"
+                        others.append(f"{product_link(other)} ({brand_and_size(other)}, {money(other['price'])}{old})")
+                    other_choices = (f'<div class="eg-note">↳ Si ce produit manque : {" ou ".join(others)}</div>'
                                      if others else "")
                     # The quantity of the list (e.g. 50 kg of rice): how many packages, and what they cost
                     for_quantity = ""
                     quantity = product.get("quantity")
                     if quantity and quantity["amount"] and quantity["packages"]:
-                        for_quantity = (f"  \n🧮 Pour {compared_text(quantity)} : {quantity['packages']} × "
-                                        f"{money(product['price'])} = **{money(eg.to_pay(product))}**")
+                        for_quantity = (f"🧮 Pour {compared_text(quantity)} : {quantity['packages']} × "
+                                        f"{money(product['price'])} = <b>{money(eg.to_pay(product))}</b>")
                     elif quantity and quantity["amount"]:
                         # Size unknown or not trusted (e.g. a pack of 24 bottles with the size of one bottle)
-                        for_quantity = (f"  \n🧮 Pour {compared_text(quantity)} : ≈ **{money(eg.to_pay(product))}** "
+                        for_quantity = (f"🧮 Pour {compared_text(quantity)} : ≈ <b>{money(eg.to_pay(product))}</b> "
                                         "(nombre d'emballages inconnu : vérifiez le format en magasin)")
                     elif quantity:
-                        for_quantity = (f"  \n🧮 Quantité « {asked_text(*quantity['asked'])} » non convertie : "
+                        for_quantity = (f"🧮 Quantité « {asked_text(*quantity['asked'])} » non convertie : "
                                         "prix d'un emballage")
-                    st.markdown(f"[{product['name']}]({product['link']}) · {brand_and_size(product)} — "
-                                f"**{money(product['price'])}**{for_quantity}  \n"
-                                f"<span class='eg-note'>{product['kind']} · "
-                                f"{money(product['unit_price'])}/{product['unit']}{read_on}{sale}</span>{other_choices}",
-                                unsafe_allow_html=True)
-        st.markdown(f"**À payer (emballages) ≈ {money(option['package_total'])}**")
+                    if for_quantity:
+                        for_quantity = f'<div class="eg-quantity">{for_quantity}</div>'
+                    # Name on the left, price on the right; under them the small notes
+                    card += (f'<div class="eg-item"><div class="eg-item-top">{product_link(product)}'
+                             f'<span class="eg-item-price">{money(product["price"])}</span></div>'
+                             f'<div class="eg-note">{brand_and_size(product)} · {html.escape(product["kind"])} · '
+                             f'{money(product["unit_price"])}/{product["unit"]}{read_on}{sale}</div>'
+                             f'{for_quantity}{old_price}{other_choices}</div>')
+                st.markdown(f'<div class="eg-block">{card}</div>', unsafe_allow_html=True)
+        st.markdown('<div class="eg-total eg-block"><span>À payer (emballages)</span>'
+                    f'<span class="eg-total-price">≈ {money(option["package_total"])}</span></div>',
+                    unsafe_allow_html=True)
         # The store websites show the price and stock of the store chosen ON THEIR SITE
         # (test of 2026-10-30: iga.ca said "en rupture de stock" for IGA Atwater, not for the store near the user)
         st.caption("ℹ️ Sur le site de chaque épicerie, le prix et la disponibilité affichés sont ceux du magasin "
@@ -607,7 +667,9 @@ elif stage == "result":
     with right:
         shopping_map = eg.show_map(st.session_state.latitude, st.session_state.longitude,
                                    option, st.session_state.nearby_stores)
-        st.iframe(shopping_map._repr_html_(), height=380)  # the folium map as a small web page
+        # The folium map as a small web page that fills the frame (before 2026-11-11 "_repr_html_" drew a map
+        # only 60 % as high as it is wide, with an empty space under it)
+        st.iframe(shopping_map.get_root().render(), height=380)
         st.caption("Rouge : vous · vert : vos épiceries · © les contributeurs d'OpenStreetMap")
 
     # Step 11 — the AI explanation (asked only once, then remembered)
