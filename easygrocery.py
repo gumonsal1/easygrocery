@@ -59,6 +59,10 @@
 #   - 2026-11-11 (G5B 1A1): for "2 poulets entiers", screen 2 said "Nous n'avons pas trouvé exactement
 #     « poulets entiers »" although the kind "Poulet entier" was found: the detail "entiers" (plural) was
 #     compared letter by letter. says_details() now ignores a final plural "s" or "x".
+#   - 2026-11-11 (J3Y 5E8): "rib steak" stopped with "aucun produit « steak de côtes »": the AI wrote
+#     "steak de côtes", épiceries.ca finds the exact letters only, and the stores write "Bifteck de côte".
+#     Step 4 now also returns other names of each product, and Step 5 searches them when the first
+#     search finds nothing (see search_all_items).
 
 import html                             # to show texts from the internet safely on the map
 import json                             # to read the stores file (data/stores_QC.json)
@@ -496,6 +500,7 @@ class GroceryItem(BaseModel):
     quantity: float      # how much the shopper wants, e.g. 50 for "50kg de riz"; 0 = the list does not say
     unit: str            # the unit of that quantity: "kg", "g", "lb", "l", "ml" or "unité"; "" = not said
     brand: str           # the brand written in the list, e.g. "Great Value"; "" = none (2026-11-10)
+    other_names: list[str]  # other names of the same product in stores, e.g. ["bifteck de côte"] (2026-11-11)
 
 
 class GroceryItems(BaseModel):
@@ -518,6 +523,11 @@ For each product, return:
   "unité"). No quantity → 0 and "".
 - "brand": the brand the user wrote for this product, as written (e.g. "Great Value beurre de peanut"
   → "Great Value"), or "" if none. The app does not search brands: it only tells the user.
+- "other_names": 2 or 3 OTHER names that Québec grocery stores write for the SAME product, in lowercase
+  French, each 1 to 3 words, singular and plural forms included (e.g. "rib steak" → search "bifteck de côte",
+  other_names ["steak de côte", "faux-filet", "biftecks de côte"]; "peanut butter" → search "beurre d'arachide",
+  other_names ["beurre d'arachides", "beurre de peanut"]). Never a different product. The app searches
+  them only when "search" finds nothing.
 Rules:
 - Only the products the user asked for. Never add a product.
 - Remove quantities, sizes and brands from "search" and "details" (e.g. "2 kg of tomatoes" → "tomates",
@@ -550,6 +560,8 @@ def understand_list(grocery_list):
     not say), used by Step 8 (see apply_quantities).
     brand = the brand written in the list, e.g. "Great Value" (None if none). Not searched (we compare
     equivalent products of all brands): screen 2 only says that brands are not taken into account.
+    other_names = other names of the product in stores, e.g. ["bifteck de côte"], searched by Step 5
+    only when "search" finds nothing (not in the example above).
     """
     categories = epiceries_categories()
     instructions = UNDERSTAND_LIST_INSTRUCTIONS + "\n" + "\n".join(
@@ -570,7 +582,9 @@ def understand_list(grocery_list):
             asked = item.quantity > 0 and read_size(f"{item.quantity:g}{unit}") is not None
             items[label] = {"label": label, "search": search, "details": details, "category": category,
                             "quantity": item.quantity if asked else None, "quantity_unit": unit if asked else None,
-                            "brand": item.brand.strip() or None}
+                            "brand": item.brand.strip() or None,
+                            "other_names": [name.strip().lower() for name in item.other_names
+                                            if name.strip() and name.strip().lower() != search.lower()]}
     if not items:
         raise ValueError(f"No grocery product found in: '{grocery_list}'")
     return list(items.values())
@@ -703,6 +717,9 @@ def search_all_items(items):
     regular milks. We keep those + the products without a category (e.g. some Walmart milks).
     The products without a category after the first 600 are still missing (e.g. IGA's "Lait 2 %"
     4 L at 8,16 $, also sold by Metro): Step 7 searches the cut labels again with the chosen kind.
+
+    A product with NO result is searched again with its other names (Step 4), because épiceries.ca
+    finds the exact letters only: "steak de côtes" = 0 result, "bifteck de côte" = 11 (2026-11-11).
     """
     pairs = [(item, word) for item in items for word in search_words_of(item)]
     found = run_in_parallel(lambda pair: search_word(pair[1]), pairs, EPICERIES_WORKERS)
@@ -720,6 +737,14 @@ def search_all_items(items):
 
     results = {item["label"]: {} for item in items}  # label → {product id → product} (each product once)
     for (item, word), products in zip(pairs, found):
+        for product in products:
+            results[item["label"]][product["id"]] = product
+
+    # Nothing found for a product → its other names (all at the same time)
+    other_pairs = [(item, name) for item in items if not results[item["label"]]
+                   for name in item.get("other_names") or []]
+    for (item, name), products in zip(other_pairs, run_in_parallel(lambda pair: search_word(pair[1]), other_pairs,
+                                                                   EPICERIES_WORKERS)):
         for product in products:
             results[item["label"]][product["id"]] = product
     return {label: list(products.values()) for label, products in results.items()}, cut_labels
