@@ -63,6 +63,10 @@
 #     "steak de côtes", épiceries.ca finds the exact letters only, and the stores write "Bifteck de côte".
 #     Step 4 now also returns other names of each product, and Step 5 searches them when the first
 #     search finds nothing (see search_all_items).
+#   - 2026-11-11 (speed): épiceries.ca was most of the waiting time (24 to 32 requests on click 1, 43 to
+#     81 on click 2, each followed by a pause of 0,5 s). Requests now START at least EPICERIES_PAUSE
+#     (0,3 s) apart (see wait_for_turn). Checking 5 cheapest products instead of 10 in Step 7 was tried
+#     and NOT kept: with the real AI, Walmart lost its rice in 1 of 3 lists (J7V 8P7).
 
 import html                             # to show texts from the internet safely on the map
 import json                             # to read the stores file (data/stores_QC.json)
@@ -119,6 +123,7 @@ CLAUDE_MODEL = "claude-haiku-5-5"                    # Claude model: Haiku 5.5 =
 CLAUDE_EFFORT = "low"                                # how much Claude "thinks": "low" = fast and cheap
 MAX_RESULTS_PER_SEARCH = 600                         # Step 5: max 6 pages of 100 per word ("tomates" = 543; "lait" ≈ 1 600: searched in its category)
 EPICERIES_WORKERS = 2                                # requests to épiceries.ca at the same time (their rule: a few per second)
+EPICERIES_PAUSE = 0.3                                # seconds between the starts of two requests to épiceries.ca (→ 4 per second at most)
 CHECKED_PER_PRODUCT = 10                             # Step 7: we ask the latest prices of the 10 cheapest matching products
 MAX_PRICE_AGE_DAYS = 30                              # Step 7: older prices are not compared (Super C: last read 2026-08-29)
 OLD_PRICE_WARNING_DAYS = 7                           # screen 4: a price read longer ago gets a ⚠️ (sale ended? out of stock?)
@@ -658,6 +663,22 @@ def search_words_of(item):
 
 
 connections = threading.local()  # one open connection to épiceries.ca per thread
+request_turn = threading.Lock()  # one thread at a time looks at the clock below
+last_request = [0.0]             # when the last request to épiceries.ca started
+
+
+def wait_for_turn():
+    """Wait until EPICERIES_PAUSE seconds have passed since the last request to épiceries.ca started.
+
+    Why (2026-11-11): we used to sleep 0,5 s AFTER each request. That was slow (the pause was more than
+    half of the waiting time) and still let 6 requests go in the same second when épiceries.ca answered
+    fast. Now the starts are spaced, whatever the speed of the answers.
+    """
+    with request_turn:
+        wait = last_request[0] + EPICERIES_PAUSE - time.time()
+        if wait > 0:
+            time.sleep(wait)
+        last_request[0] = time.time()
 
 
 def ask_epiceries(params):
@@ -670,13 +691,13 @@ def ask_epiceries(params):
         if not hasattr(connections, "session"):
             connections.session = requests.Session()
             connections.session.headers["User-Agent"] = "EasyGrocery-student-project"  # say who we are
+        wait_for_turn()  # épiceries.ca rule: only a few requests per second
         response = connections.session.get(API_BASE_URL, params=params, timeout=20)
         response.raise_for_status()  # exception if the server answers with an error (e.g. 500)
         answer = response.json()
         if not answer["ok"]:
             # The API said "ok": false → stop with its own message
             raise RuntimeError(f"épiceries.ca error ({params}): {answer['error']['message']}")
-        time.sleep(0.5)  # épiceries.ca rule: only a few requests per second
         return answer["data"]
 
     return remembered(("épiceries.ca", tuple(sorted(params.items()))), request)
