@@ -195,12 +195,71 @@ def compared_note():
     st.markdown(f'<p class="eg-note">{html.escape(text)}</p>', unsafe_allow_html=True)
 
 
+def search_prices_are_old():
+    """True when the newest price of épiceries.ca in the search was read more than OLD_PRICE_WARNING_DAYS ago
+    (since 2026-10-29 épiceries.ca reads no new price). Screens 3 and 4 then say it ONCE (see old_prices_note and
+    dates_note), not under each product."""
+    newest = st.session_state.get("newest_price")  # e.g. "2026-10-29"
+    return bool(newest) and days_ago(newest) > eg.OLD_PRICE_WARNING_DAYS
+
+
+def is_much_older(product):
+    """True if this price of épiceries.ca gets its own ⚠️ on screen 4.
+    - Search prices old (see search_prices_are_old): only a price read more than OLD_PRICE_WARNING_DAYS before the
+      newest one of the search, e.g. a price of Oct. 11 among prices of Oct. 22–29 (the note at the top already
+      says that all of them are old).
+    - Search prices recent (épiceries.ca reads again): a price read more than OLD_PRICE_WARNING_DAYS ago, as
+      before 2026-11-22 (the sale may have ended, or the product may be out of stock).
+    Why (2026-11-22, Gustavo: « un comentario general y no en cada precio »): all the prices were more than
+    7 days old, so every product and every other choice had a yellow warning, the same one each time."""
+    if product.get("flyer") or not product.get("date"):
+        return False  # a flyer price of this week (Economilk), or no date
+    if search_prices_are_old():
+        newest = date.fromisoformat(st.session_state["newest_price"])
+        return (newest - date.fromisoformat(product["date"])).days > eg.OLD_PRICE_WARNING_DAYS
+    return days_ago(product["date"]) > eg.OLD_PRICE_WARNING_DAYS
+
+
+def french_date_range(first, last):
+    """Two dates for a sentence: "2026-10-22", "2026-10-29" → "22 au 29 oct."; another month: "30 sept. au 2 oct."."""
+    if first[:7] == last[:7]:
+        return f"{int(first[8:10])} au {french_date(last)}"
+    return f"{french_date(first)} au {french_date(last)}"
+
+
+def dates_note(option):
+    """Screen 4, at the top, only when the search prices are old: when épiceries.ca read the prices of the products
+    of this option, e.g. « Prix d'épiceries.ca relevés du 22 au 29 oct. (il y a 24 à 31 jours) : vérifiez… ». One
+    note instead of a yellow warning under each product (2026-11-22, Gustavo).
+    The dates leave out a price much older than the others (it has its own ⚠️, see is_much_older) and the other
+    choices: in the first test in the browser, a 250 g sugar of Sept. 29 shown only under « Si ce produit manque »
+    made it « du 29 sept. au 29 oct. (il y a 24 à 54 jours) » for products of Oct. 22 and 29."""
+    if not search_prices_are_old():
+        return
+    products = [best for _, best in option["items"].values()]
+    shown = [p for best in products for p in [best] + best.get("others", [])]
+    old = [p for p in shown if p.get("date") and not p.get("flyer")]  # prices of épiceries.ca, not this week's flyers
+    if not old:
+        return  # only flyer prices of this week
+    main = [p["date"] for p in products if p in old and not is_much_older(p)]
+    dates = sorted(main or [p["date"] for p in old])  # the other choices only if no product is left (rare)
+    first, last = dates[0], dates[-1]
+    if first == last:
+        when = f"le {french_date(first)} (il y a {days_ago(first)} jours)"
+    else:
+        when = f"du {french_date_range(first, last)} (il y a {days_ago(last)} à {days_ago(first)} jours)"
+    text = f"⏳ Prix d'épiceries.ca relevés {when} : vérifiez le prix et la disponibilité en magasin."
+    if any(p.get("flyer") for p in shown):
+        text += " Les prix 🏷️ « circulaire » sont ceux de cette semaine."
+    st.markdown(f'<div class="eg-banner eg-block">{html.escape(text)}</div>', unsafe_allow_html=True)
+
+
 def old_prices_note():
     """Say when épiceries.ca read its newest prices (if more than OLD_PRICE_WARNING_DAYS ago), and which nearby
     chains are not compared because their prices are much older than the others (see eg.is_old)."""
     newest = st.session_state.get("newest_price")  # e.g. "2026-10-29" (épiceries.ca stopped reading prices then)
     table = st.session_state.get("price_table", {})
-    if newest and days_ago(newest) > eg.OLD_PRICE_WARNING_DAYS:
+    if search_prices_are_old():
         st.caption(f"⏳ Derniers prix relevés par épiceries.ca : le {french_date(newest)} (il y a {days_ago(newest)} "
                    "jours). Vérifiez les prix en magasin.")
     if eg.has_flyer_prices(table):
@@ -639,6 +698,7 @@ elif stage == "result":
         show_title(f"{OPTION_TITLES[letter]} · {eg.store_names(option)}", summary)
     else:
         show_title(f"Option {letter} · {OPTION_TITLES[letter]} · {eg.store_names(option)}", summary)
+    dates_note(option)  # once for all the prices (only when épiceries.ca's prices are old)
     left, right = st.columns([3, 2])
 
     # Left: what to buy in each store
@@ -660,12 +720,14 @@ elif stage == "result":
                     if product.get("flyer"):  # this week's flyer (Economilk, 2026-11-21)
                         read_on = f" · 🏷️ circulaire jusqu'au {french_date(product['valid_to'])} (Economilk)"
                     elif product.get("date"):
-                        age = days_ago(product["date"])
-                        if age > eg.OLD_PRICE_WARNING_DAYS:
-                            # Read more than a week ago: the sale may have ended, or the product may be out of
-                            # stock (test of 2026-10-30: 3 such IGA products were "en rupture de stock")
+                        if is_much_older(product):
+                            # Read long ago (or much before the other prices): the sale may have ended, or the
+                            # product may be out of stock (test of 2026-10-30: 3 such IGA products were "en rupture
+                            # de stock"). Since 2026-11-22 only these prices get the yellow warning (see is_much_older).
+                            behind = ", plus ancien que les autres prix" if search_prices_are_old() else ""
                             old_price = (f'<div class="eg-warn">⚠️ Prix relevé le {french_date(product["date"])} '
-                                         f'(il y a {age} jours) : vérifiez le prix et la disponibilité</div>')
+                                         f'(il y a {days_ago(product["date"])} jours){behind} : vérifiez le prix et '
+                                         'la disponibilité</div>')
                         else:
                             read_on = f" · prix relevé le {french_date(product['date'])}"
                     sale = ' · <span class="eg-badge">en rabais</span>' if product.get("discounted") else ""
@@ -676,7 +738,7 @@ elif stage == "result":
                         note = ""
                         if other.get("flyer"):
                             note = ", 🏷️ circulaire (Economilk)" + (", prix membre" if other.get("member") else "")
-                        elif other.get("date") and days_ago(other["date"]) > eg.OLD_PRICE_WARNING_DAYS:
+                        elif is_much_older(other):  # only a price much older than the others (2026-11-22)
                             note = f", ⚠️ prix du {french_date(other['date'])}"
                         others.append(f"{product_link(other)} ({brand_and_size(other)}, {price_text(other)}{note})")
                     other_choices = (f'<div class="eg-note">↳ Si ce produit manque : {" ou ".join(others)}</div>'
@@ -710,16 +772,16 @@ elif stage == "result":
         st.markdown('<div class="eg-total eg-block"><span>À payer (emballages)</span>'
                     f'<span class="eg-total-price">≈ {money(option["package_total"])}</span></div>',
                     unsafe_allow_html=True)
-        # The store websites show the price and stock of the store chosen ON THEIR SITE
-        # (test of 2026-10-30: iga.ca said "en rupture de stock" for IGA Atwater, not for the store near the user)
-        st.caption("ℹ️ Sur le site de chaque épicerie, le prix et la disponibilité affichés sont ceux du magasin "
-                   "choisi sur ce site.")
-        # Flyer deals (Economilk): say where they come from, and why their name is not a link (2026-11-22, Gustavo)
+        # ONE note about the links (2026-11-22, Gustavo; before: 2 notes). The store websites show the price and
+        # stock of the store chosen ON THEIR SITE (test of 2026-10-30: iga.ca said "en rupture de stock" for IGA
+        # Atwater, not for the store near the user). The flyer deals (Economilk) have no product page.
+        links = ("🔗 Liens facultatifs : un nom souligné ouvre la page du produit sur le site de l'épicerie (le prix "
+                 "et la disponibilité y sont ceux du magasin choisi sur ce site).")
         shown = [product for _, product in option["items"].values()]
         if any(p.get("flyer") or any(o.get("flyer") for o in p.get("others", [])) for p in shown):
-            st.caption("🏷️ Les prix « circulaire » viennent des circulaires de cette semaine, fournies par "
-                       "[Economilk](https://economilk.ca). Ces produits n'ont pas de lien : Economilk ne donne pas "
-                       "leur page sur le site de l'épicerie. Cherchez-les dans la circulaire ou en magasin.")
+            links += (" Les produits 🏷️ « circulaire » viennent d'[Economilk](https://economilk.ca) et n'ont pas de "
+                      "lien : cherchez-les dans la circulaire ou en magasin.")
+        st.caption(links)
         missing_here = option.get("missing_here", [])  # only "trajet unique": sold elsewhere, not here
         if missing_here:
             st.warning(f"Pas dans ce magasin : {', '.join(missing_here)} "

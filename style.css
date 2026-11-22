@@ -92,6 +92,10 @@
 .stMarkdown .eg-item .eg-quantity {font-size: 0.9rem; margin-top: 0.15rem;}
 .stMarkdown .eg-item .eg-warn {display: inline-block; font-size: 0.8rem; color: var(--eg-warn-text);
                                background: var(--eg-warn-back); border-radius: 0.5rem; padding: 1px 8px; margin: 0.2rem 0;}
+/* One note at the top of screen 4 when épiceries.ca's prices are old (2026-11-22: instead of a yellow warning
+   under each product) */
+.stMarkdown .eg-banner {background: var(--eg-warn-back); color: var(--eg-warn-text); border-radius: 0.75rem;
+                        padding: 0.55rem 0.9rem; font-size: 0.85rem;}
 .stMarkdown .eg-store-head {display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem;}
 .stMarkdown .eg-store-name {font-size: 1.1rem; font-weight: 600; margin-right: 0.5rem;}
 .stMarkdown .eg-total {display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem;
