@@ -67,6 +67,10 @@
 #     81 on click 2, each followed by a pause of 0,5 s). Requests now START at least EPICERIES_PAUSE
 #     (0,3 s) apart (see wait_for_turn). Checking 5 cheapest products instead of 10 in Step 7 was tried
 #     and NOT kept: with the real AI, Walmart lost its rice in 1 of 3 lists (J7V 8P7).
+#   - 2026-11-21: épiceries.ca has read no price since 2026-10-29 (IGA: 10-22). Counted from today, the limit
+#     of MAX_PRICE_AGE_DAYS left IGA out from 11-21 and every chain from 11-28 (the site would compare nothing).
+#     The 30 days are now counted from the newest price of the search (see is_old): the prices of October are
+#     compared, Super C (last read in August) is still left out, and nothing changes when épiceries.ca reads again.
 
 import html                             # to show texts from the internet safely on the map
 import json                             # to read the stores file (data/stores_QC.json)
@@ -125,7 +129,7 @@ MAX_RESULTS_PER_SEARCH = 600                         # Step 5: max 6 pages of 10
 EPICERIES_WORKERS = 2                                # requests to épiceries.ca at the same time (their rule: a few per second)
 EPICERIES_PAUSE = 0.3                                # seconds between the starts of two requests to épiceries.ca (→ 4 per second at most)
 CHECKED_PER_PRODUCT = 10                             # Step 7: we ask the latest prices of the 10 cheapest matching products
-MAX_PRICE_AGE_DAYS = 30                              # Step 7: older prices are not compared (Super C: last read 2026-08-29)
+MAX_PRICE_AGE_DAYS = 30                              # Step 7: a price read 30 days before the newest one of the search is not compared (Super C: last read 2026-08-29)
 OLD_PRICE_WARNING_DAYS = 7                           # screen 4: a price read longer ago gets a ⚠️ (sale ended? out of stock?)
 OTHER_CHOICES = 2                                    # screen 4: other products of the same kind in the same store (if one is missing)
 CACHE_HOURS = 24                                     # answers of épiceries.ca and of the AI are remembered 24 hours
@@ -989,9 +993,16 @@ def product_details(product_id):
     return ask_epiceries({"endpoint": "product", "id": product_id})["prices"]
 
 
-def is_old(line):
-    """True if épiceries.ca read this price more than MAX_PRICE_AGE_DAYS ago."""
-    return time.time() - line["timestamp"] > MAX_PRICE_AGE_DAYS * 24 * 3600
+def is_old(line, newest):
+    """True if épiceries.ca read this price more than MAX_PRICE_AGE_DAYS before newest, the time of the newest
+    price of the search (see pick_matching_products).
+
+    Why not before today (2026-11-21): épiceries.ca has read no price since 2026-10-29 (IGA: 10-22). Counted
+    from today, IGA's prices were too old from 11-21 and all the others from 11-28: the site would have compared
+    nothing. Counted from the newest price, the prices of October are compared, and Super C (last read in August)
+    is still left out. When épiceries.ca reads prices again, the newest price is from today, as before.
+    """
+    return newest - line["timestamp"] > MAX_PRICE_AGE_DAYS * 24 * 3600
 
 
 def store_link(link):
@@ -1037,10 +1048,10 @@ def search_chosen_kind(label, kind):
     return list(products.values())
 
 
-def add_offers(offers, products, lines_per_id, kind, comparison_unit, recent_chains, old_chains):
+def add_offers(offers, products, lines_per_id, kind, comparison_unit, recent_chains, old_chains, newest):
     """Add to offers ({chain: list of offers}) the recent price of each product in each of these chains.
     lines_per_id = the product details (see product_details). recent_chains / old_chains get the
-    chains seen with a recent / an old price (see is_old)."""
+    chains seen with a recent / an old price (see is_old; newest = the time of the newest price of the search)."""
     checked_ids = set()  # each product once (the AI could give the same id twice)
     for product in products:
         if product["id"] in checked_ids:
@@ -1051,7 +1062,7 @@ def add_offers(offers, products, lines_per_id, kind, comparison_unit, recent_cha
             value, unit = read_unit_price(line, product)
             if chain not in offers or unit != comparison_unit or not value:
                 continue  # a chain that is not near, or a price we cannot compare (0 $: see read_unit_price)
-            if is_old(line):
+            if is_old(line, newest):
                 old_chains.add(chain)
                 continue
             recent_chains.add(chain)
@@ -1076,8 +1087,8 @@ def pick_matching_products(user_choices, search_results, chains, kinds_per_word=
     price table = {search word: {chain: best product or None}}, with the LATEST price of each chain.
     Each best product has "others": the next cheapest products of the same kind in the same chain
     (max OTHER_CHOICES), shown on screen 4 in case the best one is missing in the store.
-    chains with old prices = nearby chains that épiceries.ca has not read for MAX_PRICE_AGE_DAYS
-    (e.g. ["superc"]): their prices are not compared.
+    chains with old prices = nearby chains whose prices épiceries.ca read MAX_PRICE_AGE_DAYS before its newest
+    price of the search (e.g. ["superc"]): their prices are not compared.
     kinds_per_word = the kinds proposed in Step 6, to tell the AI which ones are NOT wanted.
     cut_words = the words whose Step 5 search was cut at MAX_RESULTS_PER_SEARCH (see search_all_items).
 
@@ -1132,6 +1143,9 @@ def pick_matching_products(user_choices, search_results, chains, kinds_per_word=
     # 3. The latest price of each product in each chain (2 requests at a time)
     ids = sorted({p["id"] for unit, products in to_check.values() for p in products})
     lines_per_id = dict(zip(ids, run_in_parallel(product_details, ids, EPICERIES_WORKERS)))
+    # When épiceries.ca read its newest price of these products (in any chain): a price read MAX_PRICE_AGE_DAYS
+    # before it is old (see is_old). Since 2026-10-29 it is not today (épiceries.ca stopped reading prices).
+    newest = max((line["timestamp"] for lines in lines_per_id.values() for line in lines), default=time.time())
 
     # 4. In each nearby chain, the products of this kind with a recent price there
     offers_per_word = {}  # word → {chain → offers}
@@ -1139,7 +1153,7 @@ def pick_matching_products(user_choices, search_results, chains, kinds_per_word=
     for word, (comparison_unit, products) in to_check.items():
         offers_per_word[word] = {chain: [] for chain in chains}
         add_offers(offers_per_word[word], products, lines_per_id, user_choices[word], comparison_unit,
-                   recent_chains, old_chains)
+                   recent_chains, old_chains, newest)
 
     # 5. Second chance: a nearby chain got NO product of a kind, but the list has products of this
     #    chain → the AI looks again at the products of this chain only (a much shorter list).
@@ -1170,7 +1184,7 @@ def pick_matching_products(user_choices, search_results, chains, kinds_per_word=
     for (word, chain), products in to_check_again.items():
         # {chain: …} = only this chain gets offers (the list is the same object as in offers_per_word)
         add_offers({chain: offers_per_word[word][chain]}, products, lines_per_id, user_choices[word],
-                   to_check[word][0], recent_chains, old_chains)
+                   to_check[word][0], recent_chains, old_chains, newest)
 
     # 6. In each nearby chain, the product with the lowest unit price (+ the next ones: "others")
     price_table = {}
@@ -1186,6 +1200,14 @@ def pick_matching_products(user_choices, search_results, chains, kinds_per_word=
             price_table[word][chain] = best
 
     return price_table, sorted(old_chains - recent_chains)
+
+
+def newest_price_date(price_table):
+    """The date of the newest price of épiceries.ca in a price table (best products and their "others"),
+    e.g. "2026-10-29", or None. Screen 3 says it when it is old (épiceries.ca stopped reading prices on 2026-10-29)."""
+    dates = [product["date"] for row in price_table.values() for best in row.values() if best
+             for product in [best] + best.get("others", []) if product.get("date")]
+    return max(dates, default=None)
 
 
 # =====================================================================

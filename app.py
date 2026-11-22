@@ -45,8 +45,8 @@ st.set_page_config(page_title=APP_NAME, page_icon="🛒", layout="centered")
 
 # Must always be visible (project rule + épiceries.ca terms)
 DISCLAIMER = (
-    "Projet étudiant · prix indicatifs d'épiceries.ca (mis à jour environ chaque semaine, "
-    "erreurs ou retards possibles) · disponibilité en magasin non garantie · "
+    "Projet étudiant · prix indicatifs d'épiceries.ca (erreurs ou retards possibles) · "
+    "disponibilité en magasin non garantie · "
     "cette application utilise l'IA, et l'IA peut se tromper · vérifiez toujours en magasin. "
     f"{APP_NAME} n'est affilié à aucune épicerie."
 )
@@ -179,11 +179,17 @@ def compared_note():
 
 
 def old_prices_note():
-    """Say which nearby chains are not compared because épiceries.ca has not read them for a long time."""
+    """Say when épiceries.ca read its newest prices (if more than OLD_PRICE_WARNING_DAYS ago), and which nearby
+    chains are not compared because their prices are much older than the others (see eg.is_old)."""
+    newest = st.session_state.get("newest_price")  # e.g. "2026-10-29" (épiceries.ca stopped reading prices then)
+    if newest and days_ago(newest) > eg.OLD_PRICE_WARNING_DAYS:
+        st.caption(f"⏳ Derniers prix relevés par épiceries.ca : le {french_date(newest)} (il y a {days_ago(newest)} "
+                   "jours). Vérifiez les prix en magasin.")
     old = st.session_state.get("old_price_chains", [])
     if old:
         names = ", ".join(eg.CHAIN_NAMES[chain] for chain in old)
-        st.caption(f"⏳ Non comparé : {names} (prix d'épiceries.ca vieux de plus de {eg.MAX_PRICE_AGE_DAYS} jours).")
+        st.caption(f"⏳ Non comparé : {names} (prix d'épiceries.ca en retard de plus de {eg.MAX_PRICE_AGE_DAYS} jours "
+                   "sur ceux des autres épiceries).")
 
 
 def show_calculation(option):
@@ -445,7 +451,8 @@ elif stage == "clarify":
                 # "Trajet unique": also the cost in each store, to choose one (math only, no AI)
                 ranking = eg.rank_single_stores(price_table, store_distances)
             st.session_state.update(user_choices=choices, price_table=price_table, options=options,
-                                    ranking=ranking, old_price_chains=old_price_chains)
+                                    ranking=ranking, old_price_chains=old_price_chains,
+                                    newest_price=eg.newest_price_date(price_table))
             go_to("stores" if st.session_state.get("trip") == "unique" else "options")
         except Exception as problem:
             show_error(problem)
