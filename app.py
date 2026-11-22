@@ -203,51 +203,33 @@ def search_prices_are_old():
     return bool(newest) and days_ago(newest) > eg.OLD_PRICE_WARNING_DAYS
 
 
-def is_much_older(product):
-    """True if this price of épiceries.ca gets its own ⚠️ on screen 4.
-    - Search prices old (see search_prices_are_old): only a price read more than OLD_PRICE_WARNING_DAYS before the
-      newest one of the search, e.g. a price of Oct. 11 among prices of Oct. 22–29 (the note at the top already
-      says that all of them are old).
-    - Search prices recent (épiceries.ca reads again): a price read more than OLD_PRICE_WARNING_DAYS ago, as
-      before 2026-11-22 (the sale may have ended, or the product may be out of stock).
-    Why (2026-11-22, Gustavo: « un comentario general y no en cada precio »): all the prices were more than
-    7 days old, so every product and every other choice had a yellow warning, the same one each time."""
-    if product.get("flyer") or not product.get("date"):
-        return False  # a flyer price of this week (Economilk), or no date
-    if search_prices_are_old():
-        newest = date.fromisoformat(st.session_state["newest_price"])
-        return (newest - date.fromisoformat(product["date"])).days > eg.OLD_PRICE_WARNING_DAYS
+def shows_old_warning(product):
+    """True if this price of épiceries.ca gets its own yellow ⚠️ on screen 4: read more than OLD_PRICE_WARNING_DAYS
+    ago while the newest prices of the search are recent (the sale may have ended, or the product may be out of
+    stock). Never while the search prices are old (see search_prices_are_old): the note at the top of screen 4 (see
+    dates_note) then says it once for all the prices, and each product shows its date in grey.
+    Why (2026-11-22, Gustavo): « un comentario general y no en cada precio », then, about the Roma tomatoes of Maxi
+    (Sept. 29 among prices of Oct. 29, still with a yellow warning): « para que poner el disclaimer en el tomates
+    roma si ya tenemos un disclaimer general? »."""
+    if product.get("flyer") or not product.get("date") or search_prices_are_old():
+        return False  # a flyer price of this week (Economilk), no date, or all the prices are old
     return days_ago(product["date"]) > eg.OLD_PRICE_WARNING_DAYS
 
 
-def french_date_range(first, last):
-    """Two dates for a sentence: "2026-10-22", "2026-10-29" → "22 au 29 oct."; another month: "30 sept. au 2 oct."."""
-    if first[:7] == last[:7]:
-        return f"{int(first[8:10])} au {french_date(last)}"
-    return f"{french_date(first)} au {french_date(last)}"
-
-
 def dates_note(option):
-    """Screen 4, at the top, only when the search prices are old: when épiceries.ca read the prices of the products
-    of this option, e.g. « Prix d'épiceries.ca relevés du 22 au 29 oct. (il y a 24 à 31 jours) : vérifiez… ». One
-    note instead of a yellow warning under each product (2026-11-22, Gustavo).
-    The dates leave out a price much older than the others (it has its own ⚠️, see is_much_older) and the other
-    choices: in the first test in the browser, a 250 g sugar of Sept. 29 shown only under « Si ce produit manque »
-    made it « du 29 sept. au 29 oct. (il y a 24 à 54 jours) » for products of Oct. 22 and 29."""
+    """Screen 4, at the top, only when the search prices are old: how long ago épiceries.ca read the prices shown
+    (the products and their other choices), e.g. « ⏳ Prix d'épiceries.ca relevés il y a 24 à 54 jours : vérifiez le
+    prix et la disponibilité en magasin. ». ONE note for all the prices (2026-11-22, Gustavo): no yellow warning
+    under the products (see shows_old_warning), only their date in grey.
+    Days, not dates nor « plus de 30 jours »: from Nov. 29, 2026 every price of épiceries.ca is more than 30 days
+    old (none newer than Oct. 29), so that would tell nothing; the days change by themselves."""
     if not search_prices_are_old():
         return
-    products = [best for _, best in option["items"].values()]
-    shown = [p for best in products for p in [best] + best.get("others", [])]
-    old = [p for p in shown if p.get("date") and not p.get("flyer")]  # prices of épiceries.ca, not this week's flyers
-    if not old:
+    shown = [p for _, best in option["items"].values() for p in [best] + best.get("others", [])]
+    ages = sorted(days_ago(p["date"]) for p in shown if p.get("date") and not p.get("flyer"))
+    if not ages:
         return  # only flyer prices of this week
-    main = [p["date"] for p in products if p in old and not is_much_older(p)]
-    dates = sorted(main or [p["date"] for p in old])  # the other choices only if no product is left (rare)
-    first, last = dates[0], dates[-1]
-    if first == last:
-        when = f"le {french_date(first)} (il y a {days_ago(first)} jours)"
-    else:
-        when = f"du {french_date_range(first, last)} (il y a {days_ago(last)} à {days_ago(first)} jours)"
+    when = f"il y a {ages[0]} jours" if ages[0] == ages[-1] else f"il y a {ages[0]} à {ages[-1]} jours"
     text = f"⏳ Prix d'épiceries.ca relevés {when} : vérifiez le prix et la disponibilité en magasin."
     if any(p.get("flyer") for p in shown):
         text += " Les prix 🏷️ « circulaire » sont ceux de cette semaine."
@@ -720,16 +702,15 @@ elif stage == "result":
                     if product.get("flyer"):  # this week's flyer (Economilk, 2026-11-21)
                         read_on = f" · 🏷️ circulaire jusqu'au {french_date(product['valid_to'])} (Economilk)"
                     elif product.get("date"):
-                        if is_much_older(product):
-                            # Read long ago (or much before the other prices): the sale may have ended, or the
-                            # product may be out of stock (test of 2026-10-30: 3 such IGA products were "en rupture
-                            # de stock"). Since 2026-11-22 only these prices get the yellow warning (see is_much_older).
-                            behind = ", plus ancien que les autres prix" if search_prices_are_old() else ""
+                        if shows_old_warning(product):
+                            # Read more than a week ago while the other prices are recent: the sale may have ended,
+                            # or the product may be out of stock (test of 2026-10-30: 3 such IGA products were "en
+                            # rupture de stock"). While all the prices are old, dates_note says it once (2026-11-22).
                             old_price = (f'<div class="eg-warn">⚠️ Prix relevé le {french_date(product["date"])} '
-                                         f'(il y a {days_ago(product["date"])} jours){behind} : vérifiez le prix et '
-                                         'la disponibilité</div>')
+                                         f'(il y a {days_ago(product["date"])} jours) : vérifiez le prix et la '
+                                         'disponibilité</div>')
                         else:
-                            read_on = f" · prix relevé le {french_date(product['date'])}"
+                            read_on = f" · prix du {french_date(product['date'])}"  # in grey (shorter since 2026-11-22)
                     sale = ' · <span class="eg-badge">en rabais</span>' if product.get("discounted") else ""
                     sale += flyer_notes(product)  # « prix membre », "2 pour 5,00 $"
                     # Other products of the same kind in this store, in case this one is missing (2026-10-30)
@@ -738,7 +719,7 @@ elif stage == "result":
                         note = ""
                         if other.get("flyer"):
                             note = ", 🏷️ circulaire (Economilk)" + (", prix membre" if other.get("member") else "")
-                        elif is_much_older(other):  # only a price much older than the others (2026-11-22)
+                        elif shows_old_warning(other):  # only while the other prices are recent (2026-11-22)
                             note = f", ⚠️ prix du {french_date(other['date'])}"
                         others.append(f"{product_link(other)} ({brand_and_size(other)}, {price_text(other)}{note})")
                     other_choices = (f'<div class="eg-note">↳ Si ce produit manque : {" ou ".join(others)}</div>'
