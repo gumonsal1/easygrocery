@@ -71,6 +71,17 @@
 #     of MAX_PRICE_AGE_DAYS left IGA out from 11-21 and every chain from 11-28 (the site would compare nothing).
 #     The 30 days are now counted from the newest price of the search (see is_old): the prices of October are
 #     compared, Super C (last read in August) is still left out, and nothing changes when épiceries.ca reads again.
+#   - 2026-11-21: this week's flyer deals near the user come from Economilk (our use of its API was approved on
+#     2026-11-21, see flyer_deals). They complete épiceries.ca: in Step 7 the AI also looks at the flyer deals of
+#     the chosen kind, and in a chain this week's flyer price wins over an older price of épiceries.ca (Gustavo's
+#     decision). Member prices (Scène+, metro&moi, PC Optimum) are kept and shown « prix membre ».
+#   - 2026-11-22 (real-AI test of 6 lists): (1) a flyer price now wins only over older SALE prices of épiceries.ca
+#     (probably over); an older regular price still competes (IGA rice 0,31 $/100 g lost to "RIZ DAINTY" 0,69 $).
+#     (2) The AI is told how to read short flyer names (FLYER_MATCH_NOTE): it took "LAIT LACTANTIA PUR FILTRE"
+#     for "Lait 2 %" and a baguette for "Pain blanc", but not "BEURRE LACTANTIA" for "Beurre non salé".
+#     (3) A deal printed twice in a flyer (same name, price, size) is kept once (see flyer_deals).
+#     (4) Step 11 compares stores with the same-quantity totals only: the AI compared the price of the
+#     packages of one option with the same-quantity total of another (see explain_result).
 
 import html                             # to show texts from the internet safely on the map
 import json                             # to read the stores file (data/stores_QC.json)
@@ -81,8 +92,10 @@ import threading                        # one open connection to épiceries.ca p
 import time                             # to wait between requests (be polite with épiceries.ca)
 import unicodedata                      # to compare words without accents ("écrémé" = "ecreme")
 from concurrent.futures import ThreadPoolExecutor  # to ask several things at the same time
+from datetime import datetime, timezone  # the dates of the flyers (Economilk writes them in UTC)
 from itertools import combinations      # every group of N stores (Step 8)
 from urllib.parse import unquote, urlparse  # to read the words of a store link
+from zoneinfo import ZoneInfo           # the time in Québec (a flyer ends at midnight in Québec)
 
 import requests                         # to call épiceries.ca and Overpass
 import folium                           # free maps (OpenStreetMap)
@@ -134,8 +147,13 @@ OLD_PRICE_WARNING_DAYS = 7                           # screen 4: a price read lo
 OTHER_CHOICES = 2                                    # screen 4: other products of the same kind in the same store (if one is missing)
 CACHE_HOURS = 24                                     # answers of épiceries.ca and of the AI are remembered 24 hours
 MAP_FILE = "easygrocery_map.html"                    # Step 10: the map is also saved here
+FLYERS_URL = "https://api.economilk.ca/api/v1"       # this week's flyer deals (Economilk, our use approved on 2026-11-21)
+FLYERS_USER_AGENT = "EpicerIA/1.0"                   # Economilk asks every app to say its name (decision 2026-11-21)
+FLYERS_PAGE_SIZE = 200                               # deals per request (their maximum): about 1 400 deals of our 6 chains near a postal code
+FLYERS_PAUSE = 0.25                                  # seconds between the starts of two requests to Economilk (their limit: 50 per 10 s)
+MAX_FLYER_LINES = 150                                # Step 7: at most this many flyer deals shown to the AI for one product
 
-# How each chain is written for people (épiceries.ca uses short codes)
+# How each chain is written for people (épiceries.ca uses short codes). Economilk writes them the same way.
 CHAIN_NAMES = {"maxi": "Maxi", "iga": "IGA", "superc": "Super C",
                "metro": "Metro", "provigo": "Provigo", "walmart": "Walmart"}
 
@@ -776,6 +794,215 @@ def search_all_items(items):
 
 
 # =====================================================================
+# Step 5b — This week's flyer deals near the user (Economilk, since 2026-11-21)
+# =====================================================================
+#
+# Why: épiceries.ca has read no price since 2026-10-29. Economilk reads the flyers of the week (most change on
+# Thursday): its prices are current, but only for the products in the flyers. So the flyers COMPLETE épiceries.ca:
+# Step 7 also shows the AI the flyer deals that may be the chosen kind (see flyer_candidates), and in a chain a flyer
+# price of this week wins over an older SALE price of épiceries.ca (see pick_matching_products, part 6).
+# The website asks for the deals while the AI reads the list (Step 4), so they add no waiting time.
+
+FLYER_TIME_ZONE = ZoneInfo("America/Toronto")  # the time in Québec (the same as in Toronto)
+FLYER_UNITS = {"g": "100g", "ml": "100ml", "unité": "unité"}  # the unit we compare for each base unit of a deal
+CHAIN_OF_MERCHANT = {name: chain for chain, name in CHAIN_NAMES.items()}  # "Super C" → "superc"
+# Words that do not name the product (see product_key_words), e.g. "Gros" in "Gros œufs blancs"
+NOT_PRODUCT_WORDS = {"gros", "grosse", "grosses", "petit", "petits", "petite", "petites", "jeune", "jeunes",
+                     "mini", "extra", "demi", "les", "des", "aux", "une"}
+
+flyer_turn = threading.Lock()  # one thread at a time looks at the clock below
+last_flyer_request = [0.0]     # when the last request to Economilk started
+
+
+def wait_for_flyers():
+    """Wait until FLYERS_PAUSE seconds have passed since the last request to Economilk started (as wait_for_turn)."""
+    with flyer_turn:
+        wait = last_flyer_request[0] + FLYERS_PAUSE - time.time()
+        if wait > 0:
+            time.sleep(wait)
+        last_flyer_request[0] = time.time()
+
+
+def ask_all_flyer_deals(postal_code, chains):
+    """Ask Economilk for all the deals in effect near a postal code (e.g. "J4K 1N1") in these chains, page by page
+    (about 1 400 deals = 7 pages, 2 to 3 seconds). [] if Economilk cannot place the postal code: it would then mix
+    the flyers of every region, with no error (their guide)."""
+    code = postal_code.replace(" ", "")
+    with requests.Session() as session:  # one open connection for all the pages (opening one takes about 1 s)
+        session.headers["User-Agent"] = FLYERS_USER_AGENT  # say who we are (their rule)
+        wait_for_flyers()
+        place = session.get(f"{FLYERS_URL}/postal-resolve", params={"postal_code": code}, timeout=15)
+        if place.status_code == 404:
+            return []
+        place.raise_for_status()
+        params = [("postal_code", code), ("limit", FLYERS_PAGE_SIZE)] + [("store", CHAIN_NAMES[c]) for c in chains]
+        deals, total = [], 1
+        while len(deals) < min(total, 20 * FLYERS_PAGE_SIZE):  # 20 pages at most, in case "total" is wrong
+            wait_for_flyers()
+            response = session.get(f"{FLYERS_URL}/deals", params=params + [("offset", len(deals))], timeout=15)
+            response.raise_for_status()  # e.g. 429 = too many requests: no flyers this time (see flyer_deals)
+            page = response.json()
+            if not page["deals"]:
+                break
+            deals += page["deals"]
+            total = page["total"]
+    return deals
+
+
+def flyer_deals(postal_code, chains):
+    """This week's flyer deals of these nearby chains, near the postal code, as products we can compare (see
+    read_flyer_deal). Remembered CACHE_HOURS, and asked again each day (the flyers change during the week).
+    None if Economilk does not answer: the website then compares the prices of épiceries.ca only."""
+    chains = sorted(chain for chain in set(chains) if chain in CHAIN_NAMES)
+    if not chains:
+        return []
+    today = datetime.now(FLYER_TIME_ZONE).date().isoformat()
+
+    def ask():
+        deals = {}
+        for deal in ask_all_flyer_deals(postal_code, chains):
+            try:
+                product = read_flyer_deal(deal)
+            except (ValueError, TypeError, KeyError, AttributeError):
+                product = None  # a deal written in a way we do not know: not compared
+            if product:
+                deals[product["id"]] = product  # each deal once
+        return list(deals.values())
+
+    try:
+        deals = remembered(("Economilk", postal_code.replace(" ", ""), tuple(chains), today), ask)
+    except (requests.RequestException, ValueError, KeyError, TypeError):
+        return None  # Economilk is down, busy or answered something else
+    now = datetime.now(timezone.utc)
+    in_effect, seen = [], set()
+    for deal in deals:
+        # The same deal printed twice (2026-11-22: Metro's "OIGNONS JAUNES OU CAROTTES", with 2 English names):
+        # kept once, or screen 4 offers the same product as its own "other choice"
+        same = (deal["store"], plain(deal["name"]), deal["price"], deal["amount"], deal["base"], deal["per"],
+                deal["multi"], deal["member"])
+        if deal["starts"] <= now <= deal["ends"] and same not in seen:  # still in effect, and not seen yet
+            seen.add(same)
+            in_effect.append(deal)
+    return in_effect
+
+
+def utc_time(text):
+    """A time written by Economilk → a time we can compare: "2026-11-26T04:59:59Z" → 2026-11-26 04:59:59 UTC."""
+    return datetime.fromisoformat(text.replace("Z", "+00:00"))
+
+
+def one_line(text):
+    """A text on one line with plain spaces: some flyer names have non-breaking spaces ("La\xa0Fernandière")."""
+    return re.sub(r"\s+", " ", text or "").strip()
+
+
+def clean_flyer_text(text):
+    """A text around a flyer price, to read it: small letters without accents, plain spaces and apostrophes,
+    e.g. "+TX ou 2 l’un. +TX" → "+tx ou 2 l'un. +tx"."""
+    return one_line(plain(text)).replace("’", "'")
+
+
+def read_flyer_deal(deal):
+    """One Economilk deal as a product we can compare, or None if its price cannot be compared. Example:
+    Super C "saucisses fraîches La Fernandière", "3/" 10.00 "ou 4,99$ l'unité", 375 g →
+    {"id": "eco-1234", "store": "superc", "name": "saucisses fraîches La Fernandière", "brand": None, "size": "375 g",
+     "link": None, "flyer_text": "saucisses fraîches La Fernandière", "price": 4.99, "amount": 375.0, "base": "g",
+     "per": None, "multi": (3, 10.0), "member": False, "discounted": True, "valid_from": "2026-11-19",
+     "valid_to": "2026-11-25", "starts": 2026-11-19 05:00 UTC, "ends": 2026-11-26 04:59:59 UTC}
+
+    price = what ONE package costs. A flyer often writes "3/ 10,00 $" and after it the price of one ("ou 4,99 $
+    l'unité", "moins de 2 3,49 $ ch."): we take the price of one, and keep multi = (3, 10.0), or (3, None) when
+    Economilk only has the price of one. Without the price of one: 10,00 $ ÷ 3.
+    amount + base = what this price buys: 375 g; 453.592 g for a price "/lb" (per = "lb": sold by weight);
+    1 "unité" for a price "ch." (each). A range of sizes ("350-450 g") → the smallest (the highest unit price).
+    member = a price for members only (Scène+, metro&moi, PC Optimum): kept, shown « prix membre » (decision 2026-11-21).
+    None (not compared): « à partir de » (from), « revient à », a range of prices ("37,39 $ à 43,49 $"), no price,
+    no size (e.g. eggs at 3,99 $: a box of 12 or of 18?), next week's deals (is_preview).
+    valid_from / valid_to = the first and last days of the deal in Québec; starts / ends = the same in UTC.
+    """
+    chain = CHAIN_OF_MERCHANT.get(deal.get("merchant_name"))
+    names = [part.strip() for part in one_line(deal.get("product_name")).split("|") if part.strip()]
+    if chain is None or not names or deal.get("sale_price") is None or deal.get("is_preview"):
+        return None
+    sale = float(deal["sale_price"])
+    before = clean_flyer_text(deal.get("pre_price_text"))  # e.g. "2/", "prix membre", "a partir de"
+    after = clean_flyer_text(deal.get("post_price_text"))  # e.g. "/lb 10,96$/kg", "ou 2,99$ l'unite", "+tx"
+    if sale <= 0 or "a partir" in f"{before} {after}" or "revient" in before or re.match(r"(?:a|-) ?\d", after):
+        return None
+
+    # The price of ONE package
+    count = re.match(r"(\d+) ?/", before)  # "2/" = a price for 2
+    one = re.search(r"(?:moins de \d+,?|ou) (\d+(?:[.,]\d+)?) ?\$? ?(?:l'unite|l'un|ch)", after)
+    multi = None
+    if count:
+        price = float(one.group(1).replace(",", ".")) if one else round(sale / int(count.group(1)), 2)
+        multi = (int(count.group(1)), sale if sale > price + 0.005 else None)
+    else:
+        price = sale
+
+    # What this price buys
+    per = None
+    if re.match(r"/ ?lb", after):
+        per, amount, base = "lb", 453.592, "g"
+    elif re.match(r"/ ?kg", after):
+        per, amount, base = "kg", 1000.0, "g"
+    elif re.match(r"(?:/|le) ?100 ?g", after):
+        per, amount, base = "100 g", 100.0, "g"
+    else:
+        smallest = re.sub(r"(\d+(?:[.,]\d+)?) ?- ?\d+(?:[.,]\d+)?", r"\1", clean_flyer_text(deal.get("size_text")))
+        size = read_size(smallest)  # e.g. "350-450 g" → "350 g" → (350.0, "g"); "6 x 200 ml" → (1200.0, "ml")
+        if size is None:
+            units = UNITS_IN_PACKAGE.search(plain(names[0]))  # e.g. "… 12 un"
+            if units:
+                size = (float(units.group(1)), "unité")
+            elif re.search(r"\bch\b|chacun|l'unite|l'un\b", after):  # a price for each, e.g. an avocado "ch."
+                size = (1.0, "unité")
+        if size is None:
+            return None
+        amount, base = size
+    if base not in FLYER_UNITS or amount <= 0:
+        return None
+
+    regular = float(deal["regular_price"]) if deal.get("regular_price") else None
+    if per:
+        size_text = None  # shown "vendu au poids"
+    else:
+        size_text = one_line(deal.get("size_text")) or ("à l'unité" if base == "unité" else None)
+    return {
+        "id": f"eco-{deal['id']}", "store": chain, "name": names[0], "brand": None, "size": size_text, "link": None,
+        "flyer_text": " / ".join(names),  # French and English (Metro: "BIFTECKS DE CÔTES | RIB STEAKS"): for the AI
+        "price": price, "amount": amount, "base": base, "per": per, "multi": multi,
+        "member": re.search(r"membre|scene|optimum", before) is not None or after.startswith("avec carte"),
+        "discounted": bool(deal.get("discount_pct")) or (regular is not None and regular > price + 0.005),
+        "valid_from": utc_time(deal["valid_from"]).astimezone(FLYER_TIME_ZONE).date().isoformat(),
+        "valid_to": utc_time(deal["valid_to"]).astimezone(FLYER_TIME_ZONE).date().isoformat(),
+        "starts": utc_time(deal["valid_from"]), "ends": utc_time(deal["valid_to"]),
+    }
+
+
+def product_key_words(*texts):
+    """The first word that names the product in each text, without its plural, e.g. ("lait 2%", "Lait 2 % m.g.")
+    → {"lait"}, ("pommes de terre", "Pommes de terre blanches") → {"pomme"}, ("oeufs", "Gros œufs blancs") → {"oeuf"}."""
+    keys = set()
+    for text in texts:
+        words = [word for word in re.findall(r"[a-z]+", plain(text)) if len(word) >= 3 and word not in NOT_PRODUCT_WORDS]
+        if words:
+            keys.add(without_plural(words[0]))
+    return keys
+
+
+def flyer_candidates(word, kind, deals):
+    """The flyer deals whose name has the main word of the product or of its chosen kind (singular or plural),
+    e.g. for "lait" and "Lait 2 %": "LAIT 2 % NATREL", but also "CHOCOLAT AU LAIT": the AI then keeps the right
+    ones (see pick_matching_products). At most MAX_FLYER_LINES."""
+    keys = product_key_words(word, kind)
+    if not keys or not deals:
+        return []
+    pattern = re.compile(r"\b(?:" + "|".join(re.escape(key) for key in sorted(keys)) + r")[sx]?\b")
+    return [deal for deal in deals if pattern.search(plain(deal["flyer_text"]))][:MAX_FLYER_LINES]
+
+
+# =====================================================================
 # Step 6 — Clarify the items (the AI part: list the kinds of each product)
 # =====================================================================
 
@@ -887,22 +1114,42 @@ Do NOT include:
 The words of the store link often say more than the name (e.g. "biologique"): use them.
 Only use ids from the list."""
 
+# Added to the instructions above when the products are this week's flyer deals (Economilk, 2026-11-21).
+# 2026-11-22 (real-AI test of 6 lists): flyer names are short, and the AI read them unevenly. It took
+# "LAIT LACTANTIA PUR FILTRE" for "Lait 2 %", a baguette for "Pain blanc" and "RIZ DAINTY" for "Riz blanc à grains
+# longs", but not "BEURRE LACTANTIA" for "Beurre non salé", nor Metro's "POITRINES DE POULET FRAIS DÉSOSSÉES"
+# (4,97 $/lb, the cheapest) for "Poitrines de poulet désossées sans peau". The 3 rules below say how to read them.
+FLYER_MATCH_NOTE = """
+These products come from this week's flyers. A name can list several products ("X, Y ou Z"), sometimes followed
+by the same name in English after "/": return it if one of the products listed is this kind.
+Flyer names are short and often leave out a detail of the kind:
+- Return a name of the same product when the missing detail only chooses between versions that a flyer usually
+  sells together at the same price (fat % of milk, salted or unsalted butter…), even if one of those versions is
+  in the "NOT these other kinds" list. E.g. "BEURRE LACTANTIA 454 G" for "Beurre non salé"; "POITRINES DE POULET
+  DÉSOSSÉES" for "Poitrines de poulet désossées sans peau" (boneless breasts are sold skinless).
+- Do NOT return a name whose missing detail separates different products: e.g. "RIZ DAINTY" for "Riz blanc à
+  grains longs" (it could be basmati or jasmine rice), a baguette for "Pain blanc" (a loaf of sliced bread).
+- Never return a special version that the wanted kind does not name: finely filtered or ultra-filtered milk
+  ("finement filtré", "PurFiltre", "Ultra Pur"), organic, lactose-free, flavoured, marinated, breaded…"""
 
-def find_matching_products(chosen_kind, products, other_kinds=()):
+
+def find_matching_products(chosen_kind, products, other_kinds=(), flyer=False):
     """Ask the AI which products are the chosen kind. Return those products (list).
 
     other_kinds = the other kinds proposed in Step 6 (e.g. "Jeunes épinards"): we tell
     the AI they are NOT wanted. Tests on 2026-10-21 showed small models mixed them up.
+    flyer = True: the products are flyer deals (see read_flyer_deal), whose name can list several products.
     """
-    product_lines = "\n".join(f"{p['id']} | {p['name']} | {p['brand'] or ''} | {p['size']} | {link_words(p['link'])}"
-                              for p in products)
+    product_lines = "\n".join(f"{p['id']} | {p.get('flyer_text') or p['name']} | {p['brand'] or ''} | {p['size']} | "
+                              f"{link_words(p['link'])}" for p in products)
     question = f"Wanted kind: {chosen_kind}\n"
     not_wanted = [kind for kind in other_kinds if kind != chosen_kind]
     if not_wanted:
         question += f"NOT these other kinds: {', '.join(not_wanted)}\n"
     question += f"Products (id | name | brand | size | words of the store link):\n{product_lines}"
 
-    answer = ask_ai("match", MATCH_PRODUCTS_INSTRUCTIONS, question, MatchingIds)
+    instructions = MATCH_PRODUCTS_INSTRUCTIONS + FLYER_MATCH_NOTE if flyer else MATCH_PRODUCTS_INSTRUCTIONS
+    answer = ask_ai("match", instructions, question, MatchingIds)
 
     # Keep only ids that really exist in our list (the AI could invent one)
     products_by_id = {p["id"]: p for p in products}
@@ -1078,10 +1325,40 @@ def add_offers(offers, products, lines_per_id, kind, comparison_unit, recent_cha
                 "link": store_link(line["link"] or product["link"]),  # the product page in THIS chain
                 "date": line["date"][:10],                # when épiceries.ca read this price
                 "discounted": line["discounted"],         # True = on sale
+                "flyer": False,                           # a price of épiceries.ca (True: a flyer deal, see below)
             })
 
 
-def pick_matching_products(user_choices, search_results, chains, kinds_per_word=None, cut_words=()):
+def add_flyer_offers(offers, deals, kind, comparison_unit):
+    """Add to offers ({chain: list of offers}) the flyer deals of this kind (see read_flyer_deal) in these chains,
+    with their price in the comparison unit, e.g. 4,65 $ for 454 g → 1,0242 $ per "100g". A deal in another base
+    unit cannot be compared (e.g. a can in ml for a kind compared per 100 g): left out."""
+    compared = read_size(comparison_unit)  # e.g. "100g" → (100.0, "g")
+    seen = set()  # each deal once (the AI could give the same id twice)
+    for deal in deals:
+        if deal["id"] in seen or deal["store"] not in offers or compared is None or deal["base"] != compared[1]:
+            continue
+        seen.add(deal["id"])
+        offers[deal["store"]].append({
+            "kind": kind,
+            "name": deal["name"],
+            "brand": None,
+            "size": deal["size"],
+            "price": deal["price"],                       # one package (or 1 lb, 1 kg, 100 g: see "per")
+            "unit_price": round(deal["price"] / deal["amount"] * compared[0], 4),  # e.g. 4,65 $ / 454 g × 100 g
+            "unit": comparison_unit,
+            "link": None,                                 # Economilk has no product page
+            "date": deal["valid_from"],                   # the first day of the flyer
+            "discounted": deal["discounted"],
+            "flyer": True,                                # screen 4 says « circulaire »
+            "valid_to": deal["valid_to"],                 # the last day of the flyer
+            "per": deal["per"],                           # "lb", "kg", "100 g" (sold by weight) or None
+            "multi": deal["multi"],                       # e.g. (2, 5.0) = "2 pour 5,00 $", or None
+            "member": deal["member"],                     # True = « prix membre » (Scène+, metro&moi, PC Optimum)
+        })
+
+
+def pick_matching_products(user_choices, search_results, chains, kinds_per_word=None, cut_words=(), flyer_deals=None):
     """Return (price table, chains with old prices).
 
     price table = {search word: {chain: best product or None}}, with the LATEST price of each chain.
@@ -1091,6 +1368,9 @@ def pick_matching_products(user_choices, search_results, chains, kinds_per_word=
     price of the search (e.g. ["superc"]): their prices are not compared.
     kinds_per_word = the kinds proposed in Step 6, to tell the AI which ones are NOT wanted.
     cut_words = the words whose Step 5 search was cut at MAX_RESULTS_PER_SEARCH (see search_all_items).
+    flyer_deals = this week's flyer deals near the user (see flyer_deals), or None: the AI also picks the deals
+    of the chosen kind, and in a chain a flyer price of this week wins over an older SALE price of épiceries.ca
+    (2026-11-21 and 11-22, see part 6). The chains with old prices only count the prices of épiceries.ca.
 
     Why the product detail (2026-10-29): the search shows ONE price per product (its cheapest
     chain), sometimes a sale that has ended (IGA milk shown 6,99 $, real price 8,79 $).
@@ -1113,10 +1393,18 @@ def pick_matching_products(user_choices, search_results, chains, kinds_per_word=
         products = {p["id"]: p for p in extra.get(word, []) + search_results[word]}  # each product once
         products_per_word[word] = list(products.values())
 
-    # 1. The AI picks the products of the chosen kind (all the words at the same time)
-    matching_per_word = run_in_parallel(
-        lambda word: find_matching_products(user_choices[word], products_per_word[word], other_kinds.get(word, [])),
-        words)
+    # 1. The AI picks the products of the chosen kind (all the words at the same time). The flyer deals that
+    #    may be this kind (see flyer_candidates) are a second, much shorter list: one more AI question for each
+    #    word that has some, asked at the same time.
+    flyer_lists = {word: flyer_candidates(word, user_choices[word], flyer_deals) for word in words}
+    questions = [(word, products_per_word[word], False) for word in words]
+    questions += [(word, flyer_lists[word], True) for word in words if flyer_lists[word]]
+    answers = run_in_parallel(lambda question: find_matching_products(
+        user_choices[question[0]], question[1], other_kinds.get(question[0], []), flyer=question[2]), questions, 12)
+    matching_per_word = answers[:len(words)]
+    flyers_per_word = {word: [] for word in words}  # word → the flyer deals of the chosen kind
+    for (word, deals, flyer), matching in zip(questions[len(words):], answers[len(words):]):
+        flyers_per_word[word] = matching
 
     to_check = {}  # word → (comparison unit, products to check)
     precooked_ok = {}  # word → True if the AI picked precooked products (for the second chance, see 5.)
@@ -1126,15 +1414,22 @@ def pick_matching_products(user_choices, search_results, chains, kinds_per_word=
         #    for an organic kind, and the other way round
         wants_organic = is_organic(chosen_kind)
         matching = [p for p in matching if is_organic(product_text(p)) == wants_organic]
-        if not matching:
-            raise ValueError(f"No product '{chosen_kind}' found in the nearby stores.")
         precooked_ok[word] = any(is_precooked(product_text(p)) for p in matching)
+        # The same rules for the flyer deals (precooked rule: see 5.)
+        flyers_per_word[word] = [deal for deal in flyers_per_word[word]
+                                 if is_organic(deal["flyer_text"]) == wants_organic
+                                 and (precooked_ok[word] or is_precooked(chosen_kind)
+                                      or not is_precooked(deal["flyer_text"]))]
+        if not matching and not flyers_per_word[word]:
+            raise ValueError(f"No product '{chosen_kind}' found in the nearby stores.")
 
         # We can only compare prices in the SAME unit (100 g with 100 g, not 100 g with "unité").
         # We use the unit that most matching products have. A tie → the first in alphabetical order
         # ("100g" before "100ml"), so the unit does not change at random from one run to the next
         # (2026-11-01: "Pommes de terre blanches" had 10 products in 100 g and 10 cans in 100 ml).
         units = [read_unit_price(p)[1] for p in matching if read_unit_price(p)[1] is not None]
+        if not units:  # no product of épiceries.ca with a unit price: the unit of the flyer deals
+            units = [FLYER_UNITS[deal["base"]] for deal in flyers_per_word[word]]
         if not units:
             raise ValueError(f"No unit price available for '{chosen_kind}'.")
         comparison_unit = max(sorted(set(units)), key=units.count)  # the most frequent unit, e.g. "100g"
@@ -1186,7 +1481,16 @@ def pick_matching_products(user_choices, search_results, chains, kinds_per_word=
         add_offers({chain: offers_per_word[word][chain]}, products, lines_per_id, user_choices[word],
                    to_check[word][0], recent_chains, old_chains, newest)
 
-    # 6. In each nearby chain, the product with the lowest unit price (+ the next ones: "others")
+    # 5b. This week's flyer deals of the chosen kind (after the second chance, which looks at épiceries.ca only)
+    for word in to_check:
+        add_flyer_offers(offers_per_word[word], flyers_per_word[word], user_choices[word], to_check[word][0])
+
+    # 6. In each nearby chain, the product with the lowest unit price (+ the next ones: "others").
+    #    A flyer price of this week wins over the SALE prices épiceries.ca read before the flyer started, even
+    #    cheaper ones (Gustavo's decision, 2026-11-21: "gana el más vigente"): those sales are probably over, so
+    #    they come after, as "others". A regular price read before the flyer still competes (2026-11-22): it has
+    #    probably not changed, and in the real-AI test it was cheaper than the flyer 4 times (e.g. IGA rice
+    #    0,31 $/100 g, flyer "RIZ DAINTY" 0,69 $). Without a flyer deal in the chain, nothing changes.
     price_table = {}
     for word, offers in offers_per_word.items():
         price_table[word] = {}
@@ -1194,20 +1498,31 @@ def pick_matching_products(user_choices, search_results, chains, kinds_per_word=
             if not chain_offers:
                 price_table[word][chain] = None  # None = missing in this chain
                 continue
-            chain_offers.sort(key=lambda offer: offer["unit_price"])  # cheapest first (same price: first found)
-            best = chain_offers[0]
-            best["others"] = chain_offers[1:OTHER_CHOICES + 1]  # to buy instead if the best one is missing
+            flyer_start = min((offer["date"] for offer in chain_offers if offer["flyer"]), default="")
+            ended_sale = lambda offer: offer["discounted"] and not offer["flyer"] and offer["date"] < flyer_start
+            by_price = lambda offer: offer["unit_price"]  # cheapest first (same price: first found)
+            current = sorted((offer for offer in chain_offers if not ended_sale(offer)), key=by_price)
+            older = sorted((offer for offer in chain_offers if ended_sale(offer)), key=by_price)
+            best = current[0]
+            best["others"] = (current[1:] + older)[:OTHER_CHOICES]  # to buy instead if the best one is missing
             price_table[word][chain] = best
 
     return price_table, sorted(old_chains - recent_chains)
 
 
 def newest_price_date(price_table):
-    """The date of the newest price of épiceries.ca in a price table (best products and their "others"),
-    e.g. "2026-10-29", or None. Screen 3 says it when it is old (épiceries.ca stopped reading prices on 2026-10-29)."""
+    """The date of the newest price of épiceries.ca in a price table (best products and their "others"; not the
+    flyer deals), e.g. "2026-10-29", or None. Screen 3 says it when it is old (épiceries.ca stopped reading prices
+    on 2026-10-29)."""
     dates = [product["date"] for row in price_table.values() for best in row.values() if best
-             for product in [best] + best.get("others", []) if product.get("date")]
+             for product in [best] + best.get("others", []) if product.get("date") and not product.get("flyer")]
     return max(dates, default=None)
+
+
+def has_flyer_prices(price_table, chain=None):
+    """True if a price of the table (best products, not their "others") comes from a flyer, in this chain if given."""
+    return any(best and best.get("flyer") and chain in (None, best_chain)
+               for row in price_table.values() for best_chain, best in row.items())
 
 
 # =====================================================================
@@ -1463,6 +1778,8 @@ Write 2 or 3 short, friendly sentences in English explaining the choice
 (which stores, what to buy where, how much it saves compared to one store, distance).
 Rules:
 - Use ONLY the numbers given. Do not calculate, round differently or invent any number.
+- Compare stores ONLY with the same-quantity totals and the saving given. The packages total is what the
+  shopper pays for whole packages: you may say it, but never compare it with another total.
 - Plain text, no lists, no markdown."""
 
 
@@ -1477,8 +1794,11 @@ def explain_result(chosen_letter, options, language="English"):
              f"total distance {option['distance_km']} km."]
     with_quantity = False  # True if the list asked a quantity of a product (e.g. 50 kg of rice)
     for search_word, (chain, product) in option["items"].items():
+        per = f" per {product['per']}" if product.get("per") else ""  # e.g. "$5.44 per lb" (sold by weight)
         fact = (f"- {product['kind']} at {CHAIN_NAMES[chain]}: {product['name']}, "
-                f"${product['price']:.2f} (${product['unit_price']:.2f}/{product['unit']})")
+                f"${product['price']:.2f}{per} (${product['unit_price']:.2f}/{product['unit']})")
+        if product.get("flyer"):  # this week's flyer (Economilk), see add_flyer_offers
+            fact += " [this week's flyer price" + (", members only" if product.get("member") else "") + "]"
         quantity = product.get("quantity")
         if quantity and quantity["amount"]:
             with_quantity = True
@@ -1492,11 +1812,15 @@ def explain_result(chosen_letter, options, language="English"):
             if quantity["packages"]:
                 fact += f", {quantity['packages']} packages to buy = ${to_pay(product):.2f}"
         facts.append(fact)
+    # 2026-11-22: the AI compared the packages total of one option with the same-quantity total of another ("20,95 $
+    # … alors que Walmart coûterait 19,66 $", the option was cheaper): each total now says what it is for
+    packages = (f"Packages total (what the shopper pays for whole packages, not to compare): "
+                f"${option['package_total']:.2f}.")
     if with_quantity:
-        facts.append(f"Total for the quantities of the list (1 kg / 1 L / 1 unit of the other products): "
-                     f"${option['total']:.2f}. To pay for the packages: ${option['package_total']:.2f}.")
+        facts.append(f"Same-quantity total (the quantities of the list, 1 kg / 1 L / 1 unit of the other products; "
+                     f"to compare stores): ${option['total']:.2f}. {packages}")
     else:
-        facts.append(f"Same-quantity total: ${option['total']:.2f}. Packages total: ${option['package_total']:.2f}.")
+        facts.append(f"Same-quantity total (to compare stores): ${option['total']:.2f}. {packages}")
     missing_here = option.get("missing_here", [])  # only "U": products this store does not sell
     if missing_here:
         # Its total is for fewer products: a "saving" compared with a complete store would be false

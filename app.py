@@ -45,8 +45,8 @@ st.set_page_config(page_title=APP_NAME, page_icon="🛒", layout="centered")
 
 # Must always be visible (project rule + épiceries.ca terms)
 DISCLAIMER = (
-    "Projet étudiant · prix indicatifs d'épiceries.ca (erreurs ou retards possibles) · "
-    "disponibilité en magasin non garantie · "
+    "Projet étudiant · prix indicatifs d'épiceries.ca et des circulaires de la semaine (Economilk), "
+    "erreurs ou retards possibles · disponibilité en magasin non garantie · "
     "cette application utilise l'IA, et l'IA peut se tromper · vérifiez toujours en magasin. "
     f"{APP_NAME} n'est affilié à aucune épicerie."
 )
@@ -116,6 +116,23 @@ def product_link(product):
     return f'<a href="{html.escape(product["link"])}" target="_blank" rel="noopener noreferrer">{name}</a>'
 
 
+def price_text(product):
+    """The price of a product: "4,99 $", or "5,44 $/lb" when a flyer price is for a weight (meat, cheese…)."""
+    return money(product["price"]) + (f"/{product['per']}" if product.get("per") else "")
+
+
+def flyer_notes(product):
+    """The notes of a flyer deal (Economilk, 2026-11-21): « prix membre » (a price with the card Scène+, metro&moi
+    or PC Optimum, kept by Gustavo's decision) and "2 pour 5,00 $" (the price shown is the price of one)."""
+    notes = ""
+    if product.get("member"):
+        notes += ' · <span class="eg-badge eg-grey">prix membre</span>'
+    if product.get("multi"):
+        count, total = product["multi"]
+        notes += f" · {count} pour {money(total)}" if total else f" · rabais à l'achat de {count}"
+    return notes
+
+
 def brand_and_size(product):
     """The brand (only if the name does not say it already) and the size, e.g. "Natrel · 2l"."""
     size = product["size"] or "vendu au poids"
@@ -182,12 +199,25 @@ def old_prices_note():
     """Say when épiceries.ca read its newest prices (if more than OLD_PRICE_WARNING_DAYS ago), and which nearby
     chains are not compared because their prices are much older than the others (see eg.is_old)."""
     newest = st.session_state.get("newest_price")  # e.g. "2026-10-29" (épiceries.ca stopped reading prices then)
+    table = st.session_state.get("price_table", {})
     if newest and days_ago(newest) > eg.OLD_PRICE_WARNING_DAYS:
         st.caption(f"⏳ Derniers prix relevés par épiceries.ca : le {french_date(newest)} (il y a {days_ago(newest)} "
                    "jours). Vérifiez les prix en magasin.")
+    if eg.has_flyer_prices(table):
+        st.caption("🏷️ Certains prix viennent des circulaires de cette semaine (Economilk). Dans une même épicerie, "
+                   "ils passent avant les anciens rabais d'épiceries.ca, probablement terminés.")
+    elif st.session_state.get("flyers_ok") is False:
+        st.caption("🏷️ Circulaires de la semaine (Economilk) indisponibles pour le moment : prix d'épiceries.ca seulement.")
+    # Chains whose prices of épiceries.ca are too old: compared with their flyer deals only, or not at all
     old = st.session_state.get("old_price_chains", [])
-    if old:
-        names = ", ".join(eg.CHAIN_NAMES[chain] for chain in old)
+    flyer_only = [chain for chain in old if eg.has_flyer_prices(table, chain)]
+    not_compared = [chain for chain in old if chain not in flyer_only]
+    if flyer_only:
+        names = ", ".join(eg.CHAIN_NAMES[chain] for chain in flyer_only)
+        st.caption(f"⏳ {names} : prix d'épiceries.ca trop anciens, seuls les produits de la circulaire de cette "
+                   "semaine sont comparés.")
+    if not_compared:
+        names = ", ".join(eg.CHAIN_NAMES[chain] for chain in not_compared)
         st.caption(f"⏳ Non comparé : {names} (prix d'épiceries.ca en retard de plus de {eg.MAX_PRICE_AGE_DAYS} jours "
                    "sur ceux des autres épiceries).")
 
@@ -206,14 +236,18 @@ def show_calculation(option):
                 times, compared = quantity["amount"], compared_text(quantity)
             else:                       # 1 kg / 1 L / 1 unit
                 times, compared = eg.REFERENCE_QUANTITY.get(product["unit"], (1, "1 " + product["unit"]))
+            unknown = "vendu au poids" if product.get("per") else "nombre d'emballages inconnu"
             if quantity.get("packages"):
                 to_pay = f"{quantity['packages']} × {money(product['price'])} = {money(eg.to_pay(product))}"
             elif quantity.get("amount"):
-                to_pay = f"≈ {money(eg.to_pay(product))} (nombre d'emballages inconnu)"
+                to_pay = f"≈ {money(eg.to_pay(product))} ({unknown})"
+            elif product.get("per"):  # a flyer price for a weight, e.g. "1 lb = 5,44 $"
+                to_pay = f"1 {product['per']} = {money(product['price'])}"
             else:
                 to_pay = f"1 emballage = {money(product['price'])}"
+            flyer = " · 🏷️ circulaire" if product.get("flyer") else ""
             # "nowrap": the cards of the 3 options are narrow, keep "(50 kg)" and "= 80,00 $" on one line
-            lines.append(f"**{html.escape(word)}** · {eg.CHAIN_NAMES[chain]}  \n"
+            lines.append(f"**{html.escape(word)}** · {eg.CHAIN_NAMES[chain]}{flyer}  \n"
                          f"{money(product['unit_price'])}/{product['unit']} × {number_text(round(times, 2))} "
                          f"<span style='white-space:nowrap'>({compared})</span> "
                          f"<span style='white-space:nowrap'>= <b>{money(eg.reference_cost(product))}</b></span>  \n"
@@ -340,8 +374,12 @@ if stage == "form":
 
                 # Step 4 — understand the list (AI), e.g.
                 # [{"label": "lait 2% biologique", "search": "lait 2%", "details": ["biologique"]}]
-                st.write("🧠 Lecture de votre liste…")
-                grocery_items = eg.understand_list(grocery_list)
+                # At the same time (Step 5b): this week's flyer deals near the user (Economilk, remembered for
+                # Step 7). They never stop the search: None = Economilk did not answer.
+                st.write("🧠 Lecture de votre liste et des circulaires de la semaine…")
+                grocery_items = eg.run_in_parallel(lambda task: task(), [
+                    lambda: eg.understand_list(grocery_list),
+                    lambda: eg.flyer_deals(postal_code, nearby_chains)])[0]  # [1] = the deals (remembered)
 
                 # Step 5 — search the products in épiceries.ca (all the chains at once)
                 labels = ", ".join(f"« {item['label']} »" for item in grocery_items)
@@ -439,11 +477,14 @@ elif stage == "clarify":
     if right.button("Comparer les prix →", type="primary", width="stretch"):
         try:
             with st.spinner("Comparaison des prix dans chaque épicerie…"):
-                # Step 7 — the matching product in each chain (AI + latest prices of each chain)
+                # This week's flyer deals (asked on screen 1 and remembered: no new request, unless the day changed)
+                flyers = eg.flyer_deals(st.session_state.postal_code, st.session_state.nearby_chains)
+                # Step 7 — the matching product in each chain (AI + latest prices of each chain + flyers)
                 price_table, old_price_chains = eg.pick_matching_products(
                     choices, st.session_state.search_results, st.session_state.nearby_chains,
                     st.session_state.kinds_per_word,  # kinds NOT to pick
-                    cut_words=st.session_state.cut_words)  # searched again with the chosen kind
+                    cut_words=st.session_state.cut_words,  # searched again with the chosen kind
+                    flyer_deals=flyers)
                 # Step 8 — the quantities of the list (e.g. 50 kg of rice = 7 bags of 8 kg), then options A, B, C (math)
                 price_table = eg.apply_quantities(price_table, st.session_state.grocery_items)
                 store_distances = {s["chain"]: s["distance_km"] for s in st.session_state.nearby_stores}
@@ -452,7 +493,7 @@ elif stage == "clarify":
                 ranking = eg.rank_single_stores(price_table, store_distances)
             st.session_state.update(user_choices=choices, price_table=price_table, options=options,
                                     ranking=ranking, old_price_chains=old_price_chains,
-                                    newest_price=eg.newest_price_date(price_table))
+                                    newest_price=eg.newest_price_date(price_table), flyers_ok=flyers is not None)
             go_to("stores" if st.session_state.get("trip") == "unique" else "options")
         except Exception as problem:
             show_error(problem)
@@ -612,9 +653,12 @@ elif stage == "result":
                 for word, (item_chain, product) in option["items"].items():
                     if item_chain != chain:
                         continue
-                    # When épiceries.ca read this price in this chain, and if it is a sale
+                    # When épiceries.ca read this price in this chain (or until when the flyer deal is valid),
+                    # and if it is a sale
                     read_on, old_price = "", ""
-                    if product.get("date"):
+                    if product.get("flyer"):  # this week's flyer (Economilk, 2026-11-21)
+                        read_on = f" · 🏷️ circulaire jusqu'au {french_date(product['valid_to'])}"
+                    elif product.get("date"):
                         age = days_ago(product["date"])
                         if age > eg.OLD_PRICE_WARNING_DAYS:
                             # Read more than a week ago: the sale may have ended, or the product may be out of
@@ -624,13 +668,16 @@ elif stage == "result":
                         else:
                             read_on = f" · prix relevé le {french_date(product['date'])}"
                     sale = ' · <span class="eg-badge">en rabais</span>' if product.get("discounted") else ""
+                    sale += flyer_notes(product)  # « prix membre », "2 pour 5,00 $"
                     # Other products of the same kind in this store, in case this one is missing (2026-10-30)
                     others = []
                     for other in product.get("others", []):
-                        old = ""
-                        if other.get("date") and days_ago(other["date"]) > eg.OLD_PRICE_WARNING_DAYS:
-                            old = f", ⚠️ prix du {french_date(other['date'])}"
-                        others.append(f"{product_link(other)} ({brand_and_size(other)}, {money(other['price'])}{old})")
+                        note = ""
+                        if other.get("flyer"):
+                            note = ", 🏷️ circulaire" + (", prix membre" if other.get("member") else "")
+                        elif other.get("date") and days_ago(other["date"]) > eg.OLD_PRICE_WARNING_DAYS:
+                            note = f", ⚠️ prix du {french_date(other['date'])}"
+                        others.append(f"{product_link(other)} ({brand_and_size(other)}, {price_text(other)}{note})")
                     other_choices = (f'<div class="eg-note">↳ Si ce produit manque : {" ou ".join(others)}</div>'
                                      if others else "")
                     # The quantity of the list (e.g. 50 kg of rice): how many packages, and what they cost
@@ -639,6 +686,10 @@ elif stage == "result":
                     if quantity and quantity["amount"] and quantity["packages"]:
                         for_quantity = (f"🧮 Pour {compared_text(quantity)} : {quantity['packages']} × "
                                         f"{money(product['price'])} = <b>{money(eg.to_pay(product))}</b>")
+                    elif quantity and quantity["amount"] and product.get("per"):
+                        # A flyer price for a weight (e.g. 5,44 $/lb): no package to count
+                        for_quantity = (f"🧮 Pour {compared_text(quantity)} : ≈ <b>{money(eg.to_pay(product))}</b> "
+                                        "(vendu au poids)")
                     elif quantity and quantity["amount"]:
                         # Size unknown or not trusted (e.g. a pack of 24 bottles with the size of one bottle)
                         for_quantity = (f"🧮 Pour {compared_text(quantity)} : ≈ <b>{money(eg.to_pay(product))}</b> "
@@ -650,7 +701,7 @@ elif stage == "result":
                         for_quantity = f'<div class="eg-quantity">{for_quantity}</div>'
                     # Name on the left, price on the right; under them the small notes
                     card += (f'<div class="eg-item"><div class="eg-item-top">{product_link(product)}'
-                             f'<span class="eg-item-price">{money(product["price"])}</span></div>'
+                             f'<span class="eg-item-price">{price_text(product)}</span></div>'
                              f'<div class="eg-note">{brand_and_size(product)} · {html.escape(product["kind"])} · '
                              f'{money(product["unit_price"])}/{product["unit"]}{read_on}{sale}</div>'
                              f'{for_quantity}{old_price}{other_choices}</div>')
@@ -706,7 +757,8 @@ elif stage == "result":
 
 st.divider()
 st.caption(f"ℹ️ {DISCLAIMER}")
-st.caption("Prix : [épiceries.ca](https://epiceries.ca) · Codes postaux : [GeoNames](https://www.geonames.org) (CC-BY 4.0) · "
+st.caption("Prix : [épiceries.ca](https://epiceries.ca) · Circulaires : [Economilk](https://economilk.ca) · "
+           "Codes postaux : [GeoNames](https://www.geonames.org) (CC-BY 4.0) · "
            f"Cartes : © les contributeurs d'OpenStreetMap · IA : {eg.AI_NAME}")
 if eg.STORES_PROVIDER == "file" and eg.stores_file_date():
     # The stores come from our file: say how recent it is
