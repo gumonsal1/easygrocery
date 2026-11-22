@@ -82,6 +82,9 @@
 #     (3) A deal printed twice in a flyer (same name, price, size) is kept once (see flyer_deals).
 #     (4) Step 11 compares stores with the same-quantity totals only: the AI compared the price of the
 #     packages of one option with the same-quantity total of another (see explain_result).
+#   - 2026-11-22 (asked by Gustavo): épiceries.ca read many IGA sales as exactly 1,00 $ (ground coffee 875 g,
+#     Compliments butter 454 g, flour 2,5 kg, orange juice 1,5 L…), while the other chains sell the same product
+#     about 5 to 34 times dearer. Those IGA prices are no longer used (see is_wrong_price).
 
 import html                             # to show texts from the internet safely on the map
 import json                             # to read the stores file (data/stores_QC.json)
@@ -1252,6 +1255,22 @@ def is_old(line, newest):
     return newest - line["timestamp"] > MAX_PRICE_AGE_DAYS * 24 * 3600
 
 
+def is_wrong_price(line):
+    """True for a price of épiceries.ca that we know is wrong: a sale of exactly 1,00 $ at IGA.
+
+    Why (2026-11-22, asked by Gustavo): épiceries.ca read many IGA sales of October as 1,00 $, e.g. ground
+    coffee 875 g (28,47 to 34,49 $ in the 5 other chains), flour 2,5 kg (4,97 to 7,49 $), orange juice 1,5 L
+    (4,75 to 7,29 $), and Compliments butter 454 g and Gala apples 1,81 kg (sold at IGA only). They made IGA
+    look by far the cheapest (coffee at 0,11 $/100 g). Only sales are skipped: a regular IGA price of 1,00 $
+    is kept.
+    """
+    try:
+        price = float(line.get("price"))
+    except (TypeError, ValueError):
+        return False  # no price: nothing to say here (add_offers skips it anyway)
+    return line.get("store") == "iga" and bool(line.get("discounted")) and abs(price - 1.0) < 0.005
+
+
 def store_link(link):
     """The link to the product page in its chain, written so that the page opens.
 
@@ -1309,6 +1328,8 @@ def add_offers(offers, products, lines_per_id, kind, comparison_unit, recent_cha
             value, unit = read_unit_price(line, product)
             if chain not in offers or unit != comparison_unit or not value:
                 continue  # a chain that is not near, or a price we cannot compare (0 $: see read_unit_price)
+            if is_wrong_price(line):
+                continue  # a sale that épiceries.ca read wrong (IGA at 1,00 $, see is_wrong_price)
             if is_old(line, newest):
                 old_chains.add(chain)
                 continue

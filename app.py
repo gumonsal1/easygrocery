@@ -204,8 +204,9 @@ def old_prices_note():
         st.caption(f"⏳ Derniers prix relevés par épiceries.ca : le {french_date(newest)} (il y a {days_ago(newest)} "
                    "jours). Vérifiez les prix en magasin.")
     if eg.has_flyer_prices(table):
-        st.caption("🏷️ Certains prix viennent des circulaires de cette semaine (Economilk). Dans une même épicerie, "
-                   "ils passent avant les anciens rabais d'épiceries.ca, probablement terminés.")
+        st.caption("🏷️ Certains prix viennent des circulaires de cette semaine, fournies par "
+                   "[Economilk](https://economilk.ca). Dans une même épicerie, ils passent avant les anciens rabais "
+                   "d'épiceries.ca, probablement terminés.")
     elif st.session_state.get("flyers_ok") is False:
         st.caption("🏷️ Circulaires de la semaine (Economilk) indisponibles pour le moment : prix d'épiceries.ca seulement.")
     # Chains whose prices of épiceries.ca are too old: compared with their flyer deals only, or not at all
@@ -657,7 +658,7 @@ elif stage == "result":
                     # and if it is a sale
                     read_on, old_price = "", ""
                     if product.get("flyer"):  # this week's flyer (Economilk, 2026-11-21)
-                        read_on = f" · 🏷️ circulaire jusqu'au {french_date(product['valid_to'])}"
+                        read_on = f" · 🏷️ circulaire jusqu'au {french_date(product['valid_to'])} (Economilk)"
                     elif product.get("date"):
                         age = days_ago(product["date"])
                         if age > eg.OLD_PRICE_WARNING_DAYS:
@@ -674,7 +675,7 @@ elif stage == "result":
                     for other in product.get("others", []):
                         note = ""
                         if other.get("flyer"):
-                            note = ", 🏷️ circulaire" + (", prix membre" if other.get("member") else "")
+                            note = ", 🏷️ circulaire (Economilk)" + (", prix membre" if other.get("member") else "")
                         elif other.get("date") and days_ago(other["date"]) > eg.OLD_PRICE_WARNING_DAYS:
                             note = f", ⚠️ prix du {french_date(other['date'])}"
                         others.append(f"{product_link(other)} ({brand_and_size(other)}, {price_text(other)}{note})")
@@ -713,6 +714,12 @@ elif stage == "result":
         # (test of 2026-10-30: iga.ca said "en rupture de stock" for IGA Atwater, not for the store near the user)
         st.caption("ℹ️ Sur le site de chaque épicerie, le prix et la disponibilité affichés sont ceux du magasin "
                    "choisi sur ce site.")
+        # Flyer deals (Economilk): say where they come from, and why their name is not a link (2026-11-22, Gustavo)
+        shown = [product for _, product in option["items"].values()]
+        if any(p.get("flyer") or any(o.get("flyer") for o in p.get("others", [])) for p in shown):
+            st.caption("🏷️ Les prix « circulaire » viennent des circulaires de cette semaine, fournies par "
+                       "[Economilk](https://economilk.ca). Ces produits n'ont pas de lien : Economilk ne donne pas "
+                       "leur page sur le site de l'épicerie. Cherchez-les dans la circulaire ou en magasin.")
         missing_here = option.get("missing_here", [])  # only "trajet unique": sold elsewhere, not here
         if missing_here:
             st.warning(f"Pas dans ce magasin : {', '.join(missing_here)} "
