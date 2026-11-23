@@ -1,5 +1,5 @@
 {
- "updated": "2026-10-27",
+ "updated": "2026-11-23",
  "source": "© OpenStreetMap contributors (ODbL)",
  "stores": [
   {
@@ -775,7 +775,7 @@
   {
    "chain": "superc",
    "name": "Super C",
-   "address": "address not available",
+   "address": "580 Boulevard Arthur-Sauvé",
    "latitude": 45.5759569,
    "longitude": -73.9179675
   },
@@ -2649,8 +2649,8 @@
    "longitude": -73.5703327
   },
   {
-   "chain": "metro",
-   "name": "Metro",
+   "chain": "maxi",
+   "name": "Maxi",
    "address": "address not available",
    "latitude": 45.5197269,
    "longitude": -73.6742745
@@ -3778,9 +3778,9 @@
   {
    "chain": "iga",
    "name": "IGA Coop L'Éveil",
-   "address": "address not available",
-   "latitude": 47.4072839,
-   "longitude": -61.8920642
+   "address": "615 Chemin des Caps",
+   "latitude": 47.4072513,
+   "longitude": -61.8923592
   },
   {
    "chain": "iga",
@@ -3841,9 +3841,9 @@
   {
    "chain": "iga",
    "name": "IGA Coop Unité Lavernière",
-   "address": "1069 Chemin du Gros Cap",
-   "latitude": 47.369959,
-   "longitude": -61.8997072
+   "address": "1069 Chemin du Gros-Cap",
+   "latitude": 47.3701221,
+   "longitude": -61.8995638
   },
   {
    "chain": "metro",
@@ -4049,7 +4049,7 @@
    "longitude": -73.6667201
   },
   {
-   "chain": "provigo",
+   "chain": "maxi",
    "name": "Maxi",
    "address": "2323 Boulevard Henri-Bourassa Est",
    "latitude": 45.5761114,
@@ -4651,6 +4651,34 @@
    "longitude": -71.3546919
   },
   {
+   "chain": "iga",
+   "name": "IGA",
+   "address": "1819 Avenue Industrielle",
+   "latitude": 46.8570133,
+   "longitude": -71.4113975
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 45.4719726,
+   "longitude": -71.6760721
+  },
+  {
+   "chain": "iga",
+   "name": "IGA Marché d'Alimentation Déziel",
+   "address": "1401 Boulevard Crémazie Est",
+   "latitude": 45.5531825,
+   "longitude": -73.6261135
+  },
+  {
+   "chain": "superc",
+   "name": "Super C",
+   "address": "address not available",
+   "latitude": 46.8225596,
+   "longitude": -71.2569893
+  },
+  {
    "chain": "metro",
    "name": "Metro",
    "address": "2004 Boulevard de Rome",
@@ -4679,11 +4707,11 @@
    "longitude": -73.4390546
   },
   {
-   "chain": "provigo",
-   "name": "Provigo",
+   "chain": "maxi",
+   "name": "Maxi",
    "address": "1 Boulevard du Plateau",
-   "latitude": 45.4351329,
-   "longitude": -75.7660341
+   "latitude": 45.4349192,
+   "longitude": -75.765995
   },
   {
    "chain": "walmart",
@@ -4780,8 +4808,8 @@
    "chain": "maxi",
    "name": "Maxi",
    "address": "address not available",
-   "latitude": 46.8477519,
-   "longitude": -71.2431761
+   "latitude": 46.8477808,
+   "longitude": -71.2432304
   },
   {
    "chain": "provigo",
@@ -5475,20 +5503,6 @@
    "address": "339 Avenue Sainte-Brigitte",
    "latitude": 46.9934178,
    "longitude": -71.2022738
-  },
-  {
-   "chain": "superc",
-   "name": "Super C",
-   "address": "address not available",
-   "latitude": 46.8228308,
-   "longitude": -71.2572584
-  },
-  {
-   "chain": "iga",
-   "name": "IGA",
-   "address": "1819 Avenue Industrielle",
-   "latitude": 46.8571972,
-   "longitude": -71.4108359
   },
   {
    "chain": "iga",
