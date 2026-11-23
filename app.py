@@ -169,6 +169,23 @@ def compared_text(quantity):
     return asked_text(number, unit)
 
 
+def compared_basis():
+    """What the comparison amount of screen 3 is for: "1 kg / 1 L / 1 unité" of each product, or the quantities
+    of the list ("la même quantité partout")."""
+    for row in st.session_state.price_table.values():
+        product = next((p for p in row.values() if p is not None), None)
+        if ((product or {}).get("quantity") or {}).get("amount"):
+            return "la même quantité partout"
+    return "1 kg / 1 L / 1 unité"
+
+
+def price_lines(option):
+    """Screen 3, option 2 chosen by the team (2026-11-23): the amount to pay BIG (the same as « À payer » on
+    screen 4), the fair comparison small (the options are still ranked by it)."""
+    return (f'<p class="eg-price">≈ {money(option["package_total"])} <small>à payer</small></p>',
+            f'<p class="eg-compare">Comparaison : {money(option["total"])} ({compared_basis()})</p>')
+
+
 def compared_note():
     """The note under the totals of screen 3: which quantity of each product they are for."""
     asked, not_converted, others = [], [], False
@@ -182,16 +199,16 @@ def compared_note():
             if quantity:   # e.g. "2 L" of a product sold per 100 g
                 not_converted.append(f"{word} ({asked_text(*quantity['asked'])})")
     if not asked and not not_converted:  # the list asks no quantity
-        text = ("⚖️ Prix pour 1 kg / 1 L / 1 unité de chaque produit, pour comparer équitablement. "
-                "Le prix des emballages est dans le détail.")
+        text = ("⚖️ Classement selon le prix pour 1 kg / 1 L / 1 unité de chaque produit (la même quantité "
+                "partout). En grand : ce que vous payez pour les emballages.")
     else:
         compared = [f"les quantités de votre liste ({' · '.join(asked)})"] if asked else []
         if others:
             compared.append(f"1 kg / 1 L / 1 unité {'des autres produits' if asked else 'de chaque produit'}")
-        text = f"⚖️ Prix pour {' et pour '.join(compared)}, pour comparer équitablement."
+        text = f"⚖️ Classement selon le prix pour {' et pour '.join(compared)}, pour comparer équitablement."
         if not_converted:
             text += f" Quantité non convertie : {', '.join(not_converted)}."
-        text += " Le nombre d'emballages à acheter est dans le détail."
+        text += " En grand : ce que vous payez pour les emballages (leur nombre est dans le détail)."
     st.markdown(f'<p class="eg-note">{html.escape(text)}</p>', unsafe_allow_html=True)
 
 
@@ -562,20 +579,23 @@ elif stage == "options":
         # key "best_…" → the green frame (see style.css); height="stretch" → the 3 cards have the same height
         with column.container(border=True, height="stretch", key=f"{'best_' if is_best else ''}card_{letter}"):
             # The same first line in the 3 cards (hidden if not the best), so that the prices stay side by side
-            ribbon = f'<span class="eg-best{"" if is_best else " eg-hidden"}">🏆 Meilleur prix</span>'
+            ribbon = f'<span class="eg-best{"" if is_best else " eg-hidden"}">🏆 Meilleur prix unitaire</span>'
             label = f'<p class="eg-label">{letter} · {OPTION_TITLES[letter]}</p>'
             if option is None:
                 st.markdown(f'<div class="eg-block">{ribbon}{label}<p class="eg-price eg-medium">Impossible</p>'
                             "<p class='eg-label'>Aucun magasin n'a toute votre liste.</p></div>", unsafe_allow_html=True)
                 continue
             stores = len(option["stores"])
-            if option_a is not None and option["total"] < option_a["total"]:
-                saving = option_a["total"] - option["total"]
+            # The saving on the amount to pay (the big number), only if this option really costs less than A
+            if option_a is not None and option["package_total"] < option_a["package_total"]:
+                saving = option_a["package_total"] - option["package_total"]
                 badge = f'<span class="eg-badge">−{money(saving)} · {stores} magasins</span>'
             else:
                 badge = f'<span class="eg-badge eg-grey">{stores} {"magasin" if stores == 1 else "magasins"}</span>'
-            st.markdown(f'<div class="eg-block">{ribbon}{label}<p class="eg-price">{money(option["total"])}</p>'
-                        f'<p class="eg-stores">{eg.store_names(option)}</p>{badge}</div>', unsafe_allow_html=True)
+            to_pay, comparison = price_lines(option)
+            st.markdown(f'<div class="eg-block">{ribbon}{label}{to_pay}'
+                        f'<p class="eg-stores">{eg.store_names(option)}</p>{badge}{comparison}</div>',
+                        unsafe_allow_html=True)
             if st.button("Choisir", key=f"choose_{letter}", width="stretch",
                          type="primary" if is_best else "secondary"):
                 st.session_state.chosen_letter = letter
@@ -623,17 +643,19 @@ elif stage == "stores":
                 # Fewer products → a lower total: shown small, so it does not look cheaper
                 found = len(option["items"])
                 wanted = found + len(missing_here)
-                middle.markdown(f'<div class="eg-block"><p class="eg-label">{money(option["total"])} pour {found} '
+                middle.markdown(f'<div class="eg-block"><p class="eg-label">≈ {money(option["package_total"])} à payer pour {found} '
                                 f'{"produit" if found == 1 else "produits"} sur {wanted}</p>'
                                 f'<span class="eg-note">⚠️ Il manque ici : {html.escape(", ".join(missing_here))}</span>'
                                 '</div>', unsafe_allow_html=True)
             else:
-                note = ""
+                # Same as the cards of "trajet multiple": the amount to pay big, the comparison (the ranking) small
+                note = f"Comparaison : {money(option['total'])}"
                 if best_single is not None and not is_best:
                     extra = round(option["total"] - best_single["total"], 2)
-                    note = f"+{money(extra)} par rapport au moins cher" if extra > 0 else "même prix que le moins cher"
-                middle.markdown(f'<div class="eg-block"><p class="eg-price eg-medium">{money(option["total"])}</p>'
-                                f'<span class="eg-note">{note}</span></div>', unsafe_allow_html=True)
+                    note += f" (+{money(extra)} par rapport au moins cher)" if extra > 0 else " (même prix que le moins cher)"
+                middle.markdown(f'<div class="eg-block"><p class="eg-price eg-medium">≈ {money(option["package_total"])} '
+                                f'<small>à payer</small></p><span class="eg-note">{note}</span></div>',
+                                unsafe_allow_html=True)
             if right.button("Choisir", key=f"choose_store_{chain}", width="stretch",
                             type="primary" if is_best else "secondary"):
                 st.session_state.chosen_letter = "U"
