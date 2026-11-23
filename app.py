@@ -73,9 +73,13 @@ STEP_NUMBERS = {"form": 1, "clarify": 2, "options": 3, "stores": 3, "result": 4}
 SHOW_CALCULATION = True
 
 # Demo (2026-11-23, asked by Gustavo): FICTIONAL ads, to show where ads could go on the site (ads.py, ads.css):
-# on the sides of screen 1 (wide screens; a banner on small screens), under the stores of screen 2, under the
-# options of screen 3, under the map of screen 4. False → no ads at all, nothing else changes.
+# one tall ad on each side of the page on every screen (wide screens only, see SIDE_ADS), and one ad in the
+# page: under the form of screen 1 (small screens only), above the questions of screen 2, under the options of
+# screen 3, under the map of screen 4. False → no ads at all, nothing else changes.
 SHOW_ADS = True
+# The ads on the sides (left, right) of each screen: never the ad that is already in the page of that screen
+SIDE_ADS = {"form": ("pasta", "cereal"), "clarify": ("pasta", "cereal"), "options": ("pasta", "milk"),
+            "stores": ("pasta", "milk"), "result": ("milk", "cereal")}
 
 # The "modern" look of the mockup (big prices, cards, the 4 steps): the rules are in style.css,
 # the file next to this one. They are sent first, so that the screen is never drawn without them.
@@ -463,6 +467,9 @@ stage = st.session_state.stage
 # =====================================================================
 
 show_header(STEP_NUMBERS[stage])
+# Fake ads on the sides of the page (wide screens only). Fixed on the screen: they stay in view when the page
+# scrolls, and where they are written does not matter. Written here, at the top, so that they are drawn at once.
+show_ad(ads.side_ads(*SIDE_ADS[stage]))
 
 
 # =====================================================================
@@ -543,14 +550,13 @@ if stage == "form":
         except Exception as problem:  # any error → clear message, the user can try again
             show_error(problem)
 
-    # Fake ads: a banner on small screens (phones, tablets), one tall ad on each side on wide screens
+    # Fake ad: a banner on small screens (phones, tablets), where there is no room for the ads on the sides
     show_ad(ads.milk_banner(), "eg-ad-narrow")
 
     # Under the form: the chains we look for near the user (how the site works is now above the form)
     chains = "".join(f'<span class="eg-chip">{name}</span>' for name in eg.CHAIN_NAMES.values())
     st.markdown('<div class="eg-block"><p class="eg-label">Épiceries recherchées près de chez vous :</p>'
                 f'<div class="eg-chips">{chains}</div></div>', unsafe_allow_html=True)
-    show_ad(ads.side_ads())  # fixed on the sides of the screen: where it is written does not matter
 
 
 # =====================================================================

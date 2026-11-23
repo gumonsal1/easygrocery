@@ -19,10 +19,11 @@
                background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.35), transparent);
                transform: skewX(-18deg); animation: eg-ad-shine 4.5s ease-in-out infinite;}
 
-/* ---------- Tall ads (170 px wide): sides of screen 1, under the map of screen 4 ---------- */
+/* ---------- Tall ads (170 px wide): sides of every screen, under the map of screen 4 ---------- */
 .eg-ad-sky {width: 170px; box-sizing: border-box; padding: 1.9rem 0.7rem 0.8rem; display: flex;
             flex-direction: column; align-items: center; gap: 0.55rem;}
 .stMarkdown .eg-ad-sky p.eg-ad-price {font-size: 3.6rem; line-height: 1;}
+.stMarkdown .eg-ad p.eg-ad-off {font-weight: 800; font-size: 1.5rem; margin-top: -0.3rem;}  /* « DE RABAIS » */
 
 /* Pâtes Tavolino (terracotta) */
 .eg-ad-pasta {background: #A9453A; color: #FFFFFF;}
@@ -37,7 +38,6 @@
 .eg-ad-cereal {background: #F0C75A; color: #3A2312;}
 .stMarkdown .eg-ad-cereal p.eg-ad-price {--eg-flash-from: #3A2312; --eg-flash-to: #B0302B;
     animation: eg-ad-pulse 1.6s ease-in-out infinite, eg-ad-flash 1.6s ease-in-out infinite;}
-.stMarkdown .eg-ad-cereal p.eg-ad-off {font-weight: 800; font-size: 1.5rem; margin-top: -0.3rem;}
 .eg-ad-cereal .eg-ad-ring {transform-box: fill-box; animation: eg-ad-drop 3s ease-in infinite;}
 .eg-ad-cereal .eg-ad-ring:nth-child(2) {animation-delay: 0.25s;}
 .eg-ad-cereal .eg-ad-ring:nth-child(3) {animation-delay: 0.5s;}
@@ -67,22 +67,31 @@
 .stMarkdown .eg-ad-milk p.eg-ad-small {color: #DCE3FF;}
 .eg-ad-milk .eg-ad-milk-carton {flex: none; animation: eg-ad-bounce 2s ease-in-out infinite;}
 .eg-ad-milk .eg-ad-button {background: #EBC947; color: #2C3B84;}
+/* Clairval as a tall ad (sides of screens 3 and 4): « 20 g » flashes yellow / white */
+.stMarkdown .eg-ad-milk p.eg-ad-price {--eg-flash-from: #EBC947; --eg-flash-to: #FFFFFF;
+    animation: eg-ad-pulse 1.6s ease-in-out infinite, eg-ad-flash 1.6s ease-in-out infinite;}
+.stMarkdown .eg-ad-milk p.eg-ad-off {font-size: 1.3rem; letter-spacing: 0.04em;}
 
 /* Croquelune as a banner: the box, the big « 2 $ », the coupon as a small dashed label */
 .eg-ad-banner.eg-ad-cereal .eg-ad-cereal-box {flex: none; animation: eg-ad-wiggle 2.8s ease-in-out infinite;}
 .stMarkdown .eg-ad-banner.eg-ad-cereal p.eg-ad-price {font-size: 2.8rem; flex: none;}
 .stMarkdown .eg-ad-banner.eg-ad-cereal p.eg-ad-coupon {display: inline-block; padding: 0.15rem 0.6rem; margin: 0.2rem 0;}
 
-/* ---------- Screen 1: the tall ads on the sides of the page, only where there is room ---------- */
+/* ---------- Every screen: the tall ads on the sides of the page, only where there is room ---------- */
 /* The block of the 2 ads takes no place in the page (its ads are "fixed" on the screen) */
 div[data-testid="stElementContainer"]:has(.eg-ad-sides) {position: absolute;}
-.eg-ad-side {position: fixed; top: 50%; transform: translateY(-50%); z-index: 1; display: none;}
-.eg-ad-left {left: calc(50% - 28rem - 170px - 1.25rem);}   /* the page is 56rem wide (style.css) */
-.eg-ad-right {right: calc(50% - 28rem - 170px - 1.25rem);}
-@media (min-width: 1300px) and (min-height: 660px) {
+/* In the middle of the space under Streamlit's top bar (3.75rem high), 1 rem from the page (56rem wide,
+   style.css). A bit smaller on screens a bit narrow or low: a laptop of 1366 × 768 shows about 620 px. */
+.eg-ad-side {position: fixed; top: calc(50% + 1.875rem); z-index: 1; display: none; --eg-side-scale: 1;
+             transform: translateY(-50%) scale(var(--eg-side-scale));}
+.eg-ad-left {right: calc(50% + 29rem); transform-origin: right center;}
+.eg-ad-right {left: calc(50% + 29rem); transform-origin: left center;}
+@media (min-width: 1250px) and (min-height: 460px) {
   .eg-ad-side {display: block;}
   div[data-testid="stElementContainer"]:has(.eg-ad-narrow) {display: none;}  /* the banner of small screens */
 }
+@media (max-width: 1299px), (max-height: 609px) {.eg-ad-side {--eg-side-scale: 0.85;}}
+@media (max-height: 529px) {.eg-ad-side {--eg-side-scale: 0.72;}}
 /* Screen 4: the tall ad under the map, in the middle of its column */
 .eg-ad-center {display: flex; justify-content: center;}
 

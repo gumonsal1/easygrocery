@@ -79,6 +79,15 @@ def cereal_skyscraper():
             f'<span class="eg-ad-button">Obtenir le coupon</span>{FAKE}</aside>')
 
 
+def milk_skyscraper():
+    """Tall ad (170 px wide): lait haute protéine Clairval (the banner as a tall ad, for the sides of screens 3 and 4)."""
+    return ('<aside class="eg-ad eg-ad-sky eg-ad-milk" aria-label="Publicité fictive : lait haute protéine Clairval, '
+            f'20 g de protéines par portion de 250 ml">{TAG}<p class="eg-ad-price">20 g</p>'
+            '<p class="eg-ad-off">PROTÉINES</p><p class="eg-ad-small">par portion de 250 ml</p>'
+            '<p class="eg-ad-name">Clairval</p><p class="eg-ad-small">Lait haute protéine</p>'
+            f'{milk_carton(width=72)}<span class="eg-ad-button">En savoir plus</span>{FAKE}</aside>')
+
+
 def milk_banner():
     """Wide ad: lait haute protéine Clairval."""
     return ('<aside class="eg-ad eg-ad-banner eg-ad-milk" aria-label="Publicité fictive : lait haute protéine Clairval">'
@@ -96,7 +105,11 @@ def cereal_banner():
             f'{FAKE}</div><span class="eg-ad-button">Obtenir le coupon</span></aside>')
 
 
-def side_ads():
-    """Screen 1: one tall ad on each side of the page (fixed, only on wide screens: see ads.css)."""
-    return (f'<div class="eg-ad-sides"><div class="eg-ad-side eg-ad-left">{pasta_skyscraper()}</div>'
-            f'<div class="eg-ad-side eg-ad-right">{cereal_skyscraper()}</div></div>')
+SKYSCRAPERS = {"pasta": pasta_skyscraper, "cereal": cereal_skyscraper, "milk": milk_skyscraper}
+
+
+def side_ads(left="pasta", right="cereal"):
+    """One tall ad on each side of the page (fixed on the screen, only on wide screens: see ads.css).
+    left, right = "pasta", "cereal" or "milk" (the keys of SKYSCRAPERS)."""
+    return (f'<div class="eg-ad-sides"><div class="eg-ad-side eg-ad-left">{SKYSCRAPERS[left]()}</div>'
+            f'<div class="eg-ad-side eg-ad-right">{SKYSCRAPERS[right]()}</div></div>')
