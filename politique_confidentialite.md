@@ -8,7 +8,9 @@
 
 **Pourquoi**
 
-Seulement pour trouver les épiceries proches et comparer les prix de votre liste. Pas de publicité, pas de profil, rien n'est vendu.
+Seulement pour trouver les épiceries proches et comparer les prix de votre liste. Pas de profil, rien n'est vendu.
+
+Si le site montre des publicités, ce sont des **maquettes fictives** (marques et offres inventées) écrites dans notre propre code : aucune régie publicitaire ne reçoit vos données, rien n'est chargé d'un autre site pour elles, et elles ne changent pas selon votre liste.
 
 **Qui reçoit quoi**
 

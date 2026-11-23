@@ -32,6 +32,7 @@ try:
 except FileNotFoundError:
     pass  # on our computer there is no secrets file: the key comes from Windows (setx)
 
+import ads  # noqa: E402  (the fake ads, see SHOW_ADS)
 import easygrocery as eg  # noqa: E402  (must come after the key is ready)
 
 
@@ -71,10 +72,17 @@ STEP_NUMBERS = {"form": 1, "clarify": 2, "options": 3, "stores": 3, "result": 4}
 # by product (see show_calculation). False → hidden again, nothing else changes.
 SHOW_CALCULATION = True
 
+# Demo (2026-11-23, asked by Gustavo): FICTIONAL ads, to show where ads could go on the site (ads.py, ads.css):
+# on the sides of screen 1 (wide screens; a banner on small screens), under the stores of screen 2, under the
+# options of screen 3, under the map of screen 4. False → no ads at all, nothing else changes.
+SHOW_ADS = True
+
 # The "modern" look of the mockup (big prices, cards, the 4 steps): the rules are in style.css,
 # the file next to this one. They are sent first, so that the screen is never drawn without them.
-st.markdown(f"<style>{Path(__file__).with_name('style.css').read_text(encoding='utf-8')}</style>",
-            unsafe_allow_html=True)
+css = Path(__file__).with_name("style.css").read_text(encoding="utf-8")
+if SHOW_ADS:
+    css += Path(__file__).with_name("ads.css").read_text(encoding="utf-8")
+st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
 
 
 def money(amount):
@@ -382,6 +390,13 @@ def show_how_it_works():
                 f'<div class="eg-how">{cards_html}</div></div>', unsafe_allow_html=True)
 
 
+def show_ad(ad_html, place=""):
+    """One fake ad (see SHOW_ADS). place = a class of ads.css: "eg-ad-narrow" (small screens only),
+    "eg-ad-center" (in the middle of a column)."""
+    if SHOW_ADS:
+        st.markdown(f'<div class="{place}">{ad_html}</div>', unsafe_allow_html=True)
+
+
 @st.dialog("Politique de confidentialité", width="large")
 def show_privacy_policy():
     """The privacy policy in a window over screen 1 (the list being written stays as it is)."""
@@ -528,10 +543,14 @@ if stage == "form":
         except Exception as problem:  # any error → clear message, the user can try again
             show_error(problem)
 
+    # Fake ads: a banner on small screens (phones, tablets), one tall ad on each side on wide screens
+    show_ad(ads.milk_banner(), "eg-ad-narrow")
+
     # Under the form: the chains we look for near the user (how the site works is now above the form)
     chains = "".join(f'<span class="eg-chip">{name}</span>' for name in eg.CHAIN_NAMES.values())
     st.markdown('<div class="eg-block"><p class="eg-label">Épiceries recherchées près de chez vous :</p>'
                 f'<div class="eg-chips">{chains}</div></div>', unsafe_allow_html=True)
+    show_ad(ads.side_ads())  # fixed on the sides of the screen: where it is written does not matter
 
 
 # =====================================================================
@@ -561,6 +580,7 @@ elif stage == "clarify":
     if brands:
         st.caption(f"ℹ️ Marques non prises en compte : {', '.join(brands)}. EpicerIA compare les produits "
                    "équivalents de toutes les marques pour trouver le prix le plus bas.")
+    show_ad(ads.milk_banner())  # fake ad: seen before the questions, without hiding the « Comparer » button
 
     # One question per product with 2 or more kinds (1 kind → no question)
     choices = {}
@@ -653,6 +673,7 @@ elif stage == "options":
                 go_to("result")
             show_calculation(option)
 
+    show_ad(ads.cereal_banner())  # fake ad: right under the 3 cards
     compared_note()
     st.markdown(f'<p class="eg-note">🏆 Recommandé : un magasin de plus seulement s\'il fait économiser au moins '
                 f"{money(eg.MIN_SAVING_PER_EXTRA_STORE)} de plus, à quantité égale et à la caisse.</p>",
@@ -717,6 +738,7 @@ elif stage == "stores":
                 go_to("result")
             show_calculation(option)
 
+    show_ad(ads.cereal_banner())  # fake ad: right under the stores
     compared_note()
     old_prices_note()
     if ranking and ranking[0]["missing"] != ranking[0]["missing_here"]:
@@ -859,6 +881,7 @@ elif stage == "result":
         # only 60 % as high as it is wide, with an empty space under it)
         st.iframe(shopping_map.get_root().render(), height=380)
         st.caption("Rouge : vous · vert : vos épiceries · © les contributeurs d'OpenStreetMap")
+        show_ad(ads.pasta_skyscraper(), "eg-ad-center")  # fake ad: the empty space under the map, next to the list
 
     # Step 11 — the AI explanation (asked only once, then remembered)
     if "explanation" not in st.session_state:
