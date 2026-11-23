@@ -58,6 +58,8 @@
 .stMarkdown p.eg-price.eg-medium {font-size: 1.5rem;}
 .stMarkdown p.eg-price small {font-size: 0.85rem; font-weight: 400; color: var(--eg-muted); letter-spacing: 0;}
 .stMarkdown p.eg-compare {font-size: 0.8rem; color: var(--eg-muted); margin: 0.45rem 0 0 0;}
+/* Screen 3: a card that is also another option (same result, 2026-11-23) */
+.stMarkdown p.eg-same {font-size: 0.8rem; font-weight: 600; color: var(--eg-green-dark); margin: 0.45rem 0 0 0;}
 .stMarkdown p.eg-stores {font-size: 1rem; font-weight: 600; margin: 0 0 0.5rem 0;}
 .stMarkdown .eg-note {font-size: 0.8rem; color: var(--eg-muted);}
 .stMarkdown .eg-badge {display: inline-block; background: var(--eg-mint); color: var(--eg-green-dark);
@@ -107,6 +109,15 @@
    under each product) */
 .stMarkdown .eg-banner {background: var(--eg-warn-back); color: var(--eg-warn-text); border-radius: 0.75rem;
                         padding: 0.55rem 0.9rem; font-size: 0.85rem;}
+/* Each store card (2026-11-23): the store, then each product with its « 🚩 Signaler un problème » under it.
+   No gap between them: the line on top of each product separates them. */
+[class*="st-key-store_card_"] {gap: 0;}
+.stMarkdown .eg-item.eg-with-flag {padding-bottom: 0.15rem; margin-bottom: 1rem;}  /* 1rem: see .eg-block */
+[class*="st-key-flag_"] {align-self: flex-end;}
+[class*="st-key-flag_"] button {min-height: 0; padding: 0; color: var(--eg-muted);}
+[class*="st-key-flag_"] button p {font-size: 0.78rem;}
+[class*="st-key-flag_"] button:hover, [class*="st-key-flag_"] button:focus-visible {color: #B0302B;}
+.stMarkdown p.eg-report-name {font-weight: 600; margin: 0;}  /* the product, at the top of the report window */
 .stMarkdown .eg-store-head {display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem;}
 .stMarkdown .eg-store-name {font-size: 1.1rem; font-weight: 600; margin-right: 0.5rem;}
 .stMarkdown .eg-total {display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem;

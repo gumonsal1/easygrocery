@@ -4,6 +4,7 @@
 
 - La **zone** de votre code postal : les 3 premiers caractères (ex. « H2X »). Si vous écrivez le code complet, seule la zone est gardée.
 - Le **texte de votre liste**, vos choix de l'écran 2, le rayon et le type de trajet.
+- Le bouton « 🚩 Signaler un problème » de l'écran 4 est une **démo** : ce que vous y choisissez ou écrivez n'est ni enregistré ni transmis (ni à l'équipe, ni aux épiceries, ni à l'IA). Il reste seulement dans votre session, comme votre liste.
 - Rien d'autre : ni compte, ni nom, ni courriel, ni adresse, ni paiement. Si Streamlit vous demande de vous connecter pour ouvrir le site (site privé), c'est Streamlit qui le fait : EpicerIA ne lit ni ne garde votre nom ou votre courriel.
 
 **Pourquoi**
@@ -30,7 +31,7 @@ Si le site montre des publicités, ce sont des **maquettes fictives** (marques e
 **Vos choix**
 
 - La zone suffit : vous n'avez pas à écrire votre code postal complet.
-- N'écrivez dans votre liste aucun renseignement personnel (nom, santé…) : elle est lue par l'IA.
+- N'écrivez dans votre liste aucun renseignement personnel (nom, santé…) : elle est lue par l'IA. Pas de renseignement personnel non plus dans un signalement.
 - Rien n'étant lié à votre nom, nous ne pouvons pas retrouver vos données pour vous les montrer ou les corriger : elles s'effacent d'elles-mêmes.
 
 **Questions**

@@ -18,6 +18,7 @@
 
 import html
 import os
+import re
 from datetime import date
 from pathlib import Path
 
@@ -64,6 +65,7 @@ PRIVACY_POLICY_FILE = Path(__file__).with_name("politique_confidentialite.md")
 
 OPTION_TITLES = {"A": "Un seul magasin", "B": "Le moins cher", "C": "Équilibré (2 magasins max)",
                  "U": "Trajet unique"}  # "U" = the store chosen on the "Vos magasins" screen
+SHORT_TITLES = {"A": "Un seul magasin", "B": "Le moins cher", "C": "Équilibré"}  # « ✓ L'option C · Équilibré donne… »
 TRIP_TYPES = {"multiple": "🗺️ Trajet multiple (jusqu'à 3 magasins)", "unique": "🏪 Trajet unique (1 magasin)"}
 STEPS = ["Accueil", "Précisions", "Comparaison", "Votre liste"]  # the 4 steps drawn at the top of every screen
 STEP_NUMBERS = {"form": 1, "clarify": 2, "options": 3, "stores": 3, "result": 4}  # the step of each screen
@@ -226,6 +228,42 @@ def not_recommended_note(option, best_letter, options):
     stores = f"{extra} magasin{'s' if extra > 1 else ''} de plus"
     return (f'<p class="eg-compare">🚶 Pas recommandé : {stores} que l\'option {best_letter} pour moins de '
             f"{money(needed)} d'économie{why}.</p>")
+
+
+def same_result(one, other):
+    """True if two options buy every product in the same store, at the same price (e.g. B = C when the cheapest
+    way already uses at most 2 stores; A = B = C when one store is the cheapest for the whole list)."""
+    if one is None or other is None:
+        return False  # an impossible option keeps its own card (it says why)
+
+    def bought(option):
+        return {word: (chain, product["name"], product["price"]) for word, (chain, product) in option["items"].items()}
+    return (one["stores"] == other["stores"] and one["total"] == other["total"]
+            and one["package_total"] == other["package_total"] and bought(one) == bought(other))
+
+
+def distinct_options(options):
+    """Screen 3 (asked by the team, 2026-11-23: « parfois les options B et C sont identiques : n'en afficher
+    qu'une »): each different result once. An option with the same result as an option before it is not shown;
+    the card of the first one names it. Returns [(letter, option, [letters with the same result])]."""
+    cards = []
+    for letter, option in options.items():
+        card = next((card for card in cards if same_result(card[1], option)), None)
+        if card is None:
+            cards.append((letter, option, []))
+        else:
+            card[2].append(letter)
+    return cards
+
+
+def same_note(letters):
+    """The line of a card that is also other options, e.g. « L'option C · Équilibré donne le même résultat. »"""
+    if not letters:
+        return ""
+    names = " et ".join(f"{letter} · {SHORT_TITLES[letter]}" for letter in letters)
+    if len(letters) == 1:
+        return f'<p class="eg-same">✓ L\'option {names} donne le même résultat.</p>'
+    return f'<p class="eg-same">✓ Les options {names} donnent le même résultat.</p>'
 
 
 def compared_note():
@@ -405,6 +443,50 @@ def show_ad(ad_html, place=""):
 def show_privacy_policy():
     """The privacy policy in a window over screen 1 (the list being written stays as it is)."""
     st.markdown(PRIVACY_POLICY_FILE.read_text(encoding="utf-8"))
+
+
+# Screen 4, « Signaler un problème » (demo asked by the team, 2026-11-23): how shoppers could tell us about a
+# wrong price, a product out of stock or a wrong product. NOTHING is kept or sent (there is no database).
+REPORT_PROBLEMS = ["💲 Prix erroné", "📦 Rupture de stock", "🔄 Mauvais produit", "✏️ Autre"]
+REPORT_DEMO_NOTE = "Démo : ce signalement n'est ni enregistré ni envoyé (pas de base de données)."
+
+
+@st.dialog("🚩 Signaler un problème")
+def report_problem(product, store_text, key):
+    """The window of « Signaler un problème » for one product: the problem in one click, a comment if wanted,
+    « Envoyer », then a thank-you. Its clicks only redraw the window (not the list, the map or the AI text)."""
+    st.markdown(f'<p class="eg-report-name">{product_link(product)}</p>'
+                f'<p class="eg-note">{brand_and_size(product)} · {price_text(product)} · {html.escape(store_text)}</p>',
+                unsafe_allow_html=True)
+    sent = st.session_state.get(f"report_sent_{key}")
+    if sent:  # already sent: the thank-you (the report itself went nowhere)
+        st.success(f"Merci ! Signalement reçu : {sent}  \nDans une vraie version, il servirait à corriger les prix "
+                   "et à prévenir les autres clients d'une rupture de stock.")
+        st.caption(REPORT_DEMO_NOTE)
+        return
+    with st.form(f"report_form_{key}", border=False):
+        problem = st.pills("Quel est le problème ?", REPORT_PROBLEMS, key=f"report_problem_{key}")
+        details = st.text_area("Précisions (facultatif)", key=f"report_details_{key}", max_chars=300, height=90,
+                               placeholder="Ex. : 9,49 $ en magasin aujourd'hui · plus en stock depuis lundi")
+        submitted = st.form_submit_button("Envoyer le signalement", type="primary", width="stretch")
+    st.caption(REPORT_DEMO_NOTE)
+    if submitted:
+        if not problem:
+            st.warning("Choisissez d'abord le problème.")
+        else:
+            comment = details.strip()
+            # Only shown back in the thank-you: the text of the shopper, as plain text ("$" stays a "$")
+            st.session_state[f"report_sent_{key}"] = problem + (
+                f" — « {no_math(html.escape(comment))} »" if comment else "")
+            st.rerun(scope="fragment")  # redraw the window: the thank-you instead of the form
+
+
+def report_button(word, number, store, product):
+    """Screen 4: the small « 🚩 Signaler un problème » under a product (opens report_problem). number = the place
+    of the word in the list: "lait 2%" and "lait 2 %" would otherwise get the same key (Streamlit stops then)."""
+    key = f"{store['chain']}_{number}_{re.sub(r'[^a-z0-9]+', '_', eg.plain(word))}"  # e.g. "iga_0_pommes_de_terre"
+    if st.button("🚩 Signaler un problème", key=f"flag_{key}", type="tertiary"):
+        report_problem(product, f"{eg.CHAIN_NAMES[store['chain']]} · {french_address(store)}", key)
 
 
 def show_error(problem):
@@ -637,7 +719,7 @@ elif stage == "clarify":
 
 
 # =====================================================================
-# Screen 3 — Vos 3 options: A, B, C as cards
+# Screen 3 — Vos 3 options: A, B, C as cards (each different result once, 2026-11-23)
 # =====================================================================
 
 elif stage == "options":
@@ -645,13 +727,21 @@ elif stage == "options":
     option_a = options["A"]
     # The recommended option gets the trophy: one store more only if it saves at least 5 $ more, for the same
     # quantity AND at the cash register (rule of the team, 2026-11-23, see eg.recommended_option)
-    best_letter = eg.recommended_option(options)
-    best_stores = options[best_letter]["stores"] if best_letter else None
+    best_letter = eg.recommended_option(options)  # always the first of its same results: its card is shown
 
-    show_title("Vos 3 options", "La même liste, trois façons de l'acheter.")
-    columns = st.columns(3)
-    for column, (letter, option) in zip(columns, options.items()):
-        is_best = option is not None and option["stores"] == best_stores  # B and C can be the same option
+    # Each different result once: when B (or C) is the same as an option before it, one card says both
+    cards = distinct_options(options)
+    if len(cards) == 3:
+        show_title("Vos 3 options", "La même liste, trois façons de l'acheter.")
+        columns = st.columns(3)
+    elif len(cards) == 2:
+        show_title("Vos 2 options", "La même liste, deux façons de l'acheter (deux des 3 calculs donnent le même résultat).")
+        columns = st.columns(2)
+    else:
+        show_title("Votre option", "Un seul magasin, le moins cher ou équilibré : les 3 calculs donnent le même résultat.")
+        columns = [st.columns([1, 2, 1])[1]]  # one card, in the middle
+    for column, (letter, option, same_letters) in zip(columns, cards):
+        is_best = letter == best_letter
         # key "best_…" → the green frame (see style.css); height="stretch" → the 3 cards have the same height
         with column.container(border=True, height="stretch", key=f"{'best_' if is_best else ''}card_{letter}"):
             # The same first line in the 3 cards (hidden if not the best), so that the prices stay side by side
@@ -671,8 +761,8 @@ elif stage == "options":
             to_pay, comparison = price_lines(option)
             why_not = "" if is_best else not_recommended_note(option, best_letter, options)
             st.markdown(f'<div class="eg-block">{ribbon}{label}{to_pay}'
-                        f'<p class="eg-stores">{eg.store_names(option)}</p>{badge}{comparison}{why_not}</div>',
-                        unsafe_allow_html=True)
+                        f'<p class="eg-stores">{eg.store_names(option)}</p>{badge}{comparison}{why_not}'
+                        f'{same_note(same_letters)}</div>', unsafe_allow_html=True)
             if st.button("Choisir", key=f"choose_{letter}", width="stretch",
                          type="primary" if is_best else "secondary"):
                 st.session_state.chosen_letter = letter
@@ -795,13 +885,14 @@ elif stage == "result":
     with left:
         for chain in option["stores"]:
             store = stores_by_chain[chain]
-            with st.container(border=True):
-                # The whole card is ONE piece of HTML without line breaks (a blank line would end the HTML
-                # for Streamlit): the store, then one block per product
-                card = (f'<div class="eg-store-head"><b class="eg-store-name">{eg.CHAIN_NAMES[chain]}</b>'
-                        f'<span class="eg-chip">{km(store["distance_km"])}</span></div>'
-                        f'<div class="eg-note">{html.escape(french_address(store))}</div>')
-                for word, (item_chain, product) in option["items"].items():
+            with st.container(border=True, key=f"store_card_{chain}"):
+                # The store, then each product as ONE piece of HTML without line breaks (a blank line would end
+                # the HTML for Streamlit), with its « 🚩 Signaler un problème » under it (2026-11-23)
+                st.markdown(f'<div class="eg-block"><div class="eg-store-head"><b class="eg-store-name">'
+                            f'{eg.CHAIN_NAMES[chain]}</b><span class="eg-chip">{km(store["distance_km"])}</span></div>'
+                            f'<div class="eg-note">{html.escape(french_address(store))}</div></div>',
+                            unsafe_allow_html=True)
+                for number, (word, (item_chain, product)) in enumerate(option["items"].items()):
                     if item_chain != chain:
                         continue
                     # When épiceries.ca read this price in this chain (or until when the flyer deal is valid),
@@ -852,12 +943,12 @@ elif stage == "result":
                     if for_quantity:
                         for_quantity = f'<div class="eg-quantity">{for_quantity}</div>'
                     # Name on the left, price on the right; under them the small notes
-                    card += (f'<div class="eg-item"><div class="eg-item-top">{product_link(product)}'
-                             f'<span class="eg-item-price">{price_text(product)}</span></div>'
-                             f'<div class="eg-note">{brand_and_size(product)} · {html.escape(product["kind"])} · '
-                             f'{money(product["unit_price"])}/{product["unit"]}{read_on}{sale}</div>'
-                             f'{for_quantity}{old_price}{other_choices}</div>')
-                st.markdown(f'<div class="eg-block">{card}</div>', unsafe_allow_html=True)
+                    st.markdown(f'<div class="eg-item eg-with-flag"><div class="eg-item-top">{product_link(product)}'
+                                f'<span class="eg-item-price">{price_text(product)}</span></div>'
+                                f'<div class="eg-note">{brand_and_size(product)} · {html.escape(product["kind"])} · '
+                                f'{money(product["unit_price"])}/{product["unit"]}{read_on}{sale}</div>'
+                                f'{for_quantity}{old_price}{other_choices}</div>', unsafe_allow_html=True)
+                    report_button(word, number, store, product)
         st.markdown('<div class="eg-total eg-block"><span>À payer (emballages)</span>'
                     f'<span class="eg-total-price">≈ {money(option["package_total"])}</span></div>',
                     unsafe_allow_html=True)
@@ -903,7 +994,7 @@ elif stage == "result":
     # Navigation: back to the 3 options (free, nothing is searched again) or start again
     left, right = st.columns(2)
     back_to = "stores" if letter == "U" else "options"
-    if left.button("← Revenir aux magasins" if letter == "U" else "← Revenir aux 3 options"):
+    if left.button("← Revenir aux magasins" if letter == "U" else "← Revenir aux options"):
         st.session_state.pop("explanation", None)  # the explanation belongs to this option: ask again for the next one
         go_to(back_to)
     if right.button("🔄 Nouvelle recherche", type="primary", key="new_search_result"):
