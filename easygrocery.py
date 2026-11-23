@@ -152,6 +152,7 @@ CACHE_HOURS = 24                                     # answers of épiceries.ca 
 MAP_FILE = "easygrocery_map.html"                    # Step 10: the map is also saved here
 FLYERS_URL = "https://api.economilk.ca/api/v1"       # this week's flyer deals (Economilk, our use approved on 2026-11-21)
 FLYERS_USER_AGENT = "EpicerIA/1.0"                   # Economilk asks every app to say its name (decision 2026-11-21)
+FLYERS_POSTAL_ENDING = "0A0"                         # Economilk needs 6 characters: we send the zone + this ("H2X0A0", see ask_all_flyer_deals)
 FLYERS_PAGE_SIZE = 200                               # deals per request (their maximum): about 1 400 deals of our 6 chains near a postal code
 FLYERS_PAUSE = 0.25                                  # seconds between the starts of two requests to Economilk (their limit: 50 per 10 s)
 MAX_FLYER_LINES = 150                                # Step 7: at most this many flyer deals shown to the AI for one product
@@ -287,20 +288,20 @@ def ask_ai_now(step, provider, instructions, question, answer_shape):
 # =====================================================================
 
 def read_inputs(postal_code, grocery_list, radius_km):
-    """Return (clean_postal_code, clean_grocery_list, radius_as_number)."""
+    """Return (zone, clean_grocery_list, radius_as_number). The zone = the first 3 characters of the
+    postal code, e.g. "H2X": the only part of the postal code we use and keep (decision 2026-11-22)."""
 
-    # --- 1. Postal code, e.g. "h2x1y4" or " H2X 1Y4 " -> "H2X 1Y4" ---
+    # --- 1. Postal code → its zone, e.g. "h2x", "H2X 1Y4" or " h2x1y4 " -> "H2X" ---
+    # The website asks only for the zone (less personal data). A full code is also accepted, out of
+    # habit, but its last 3 characters are dropped right away: they are never kept nor sent.
     code = postal_code.upper().replace(" ", "")  # capital letters, no spaces
-    # A Canadian postal code has 6 characters: letter, digit, letter, digit, letter, digit
-    is_valid = (
-        len(code) == 6
-        and code[0].isalpha() and code[1].isdigit()
-        and code[2].isalpha() and code[3].isdigit()
-        and code[4].isalpha() and code[5].isdigit()
-    )
-    if not is_valid:
-        raise ValueError(f"Invalid postal code: '{postal_code}'. Example of a valid one: H2X 1Y4")
-    clean_postal_code = code[:3] + " " + code[3:]  # put the space back: "H2X 1Y4"
+    # The zone: letter, digit, letter ("H2X"). A full code has 3 more: digit, letter, digit ("1Y4").
+    is_zone = len(code) in (3, 6) and code[0].isalpha() and code[1].isdigit() and code[2].isalpha()
+    is_full_code = len(code) == 6 and code[3].isdigit() and code[4].isalpha() and code[5].isdigit()
+    if not (is_zone and (len(code) == 3 or is_full_code)):
+        raise ValueError(f"Invalid postal code: '{postal_code}'. Write its first 3 characters (example: H2X) "
+                         "or the full code (example: H2X 1Y4).")
+    zone = code[:3]  # "H2X1Y4" → "H2X"
 
     # --- 2. Grocery list, e.g. "  épinards, tomates " -> "épinards, tomates" ---
     # We keep it as text: Step 4 (AI) will split it into products.
@@ -317,33 +318,34 @@ def read_inputs(postal_code, grocery_list, radius_km):
     if radius <= 0:
         raise ValueError(f"The radius must be more than 0 km (you gave {radius}).")
 
-    return clean_postal_code, clean_grocery_list, radius
+    return zone, clean_grocery_list, radius
 
 
 # =====================================================================
-# Step 2 — Postal code → coordinates
+# Step 2 — Postal code zone → coordinates
 # =====================================================================
 
-def get_coordinates(postal_code):
-    """Return (latitude, longitude) of a clean postal code, e.g. "H2X 1Y4"."""
+def get_coordinates(zone):
+    """Return (latitude, longitude) of a postal code zone, e.g. "H2X" (a full code works too: "H2X 1Y4")."""
+    zone = zone[:3]  # "H2X 1Y4" → "H2X": since 2026-11-22 the website only keeps the zone (see read_inputs)
 
     if LOCATION_PROVIDER == "geonames":
-        # Approximate position: the center of the zone of the first 3 characters ("J3Y 5E8" → "J3Y").
+        # Approximate position: the center of the zone ("J3Y").
         # The file is on our computer: no internet, no limit, never "busy".
-        zone = postal_code[:3]
         with open(GEONAMES_FILE, encoding="utf-8") as file:
             for line in file:
                 # One zone per line, separated by tabs: CA, J3Y, place, ..., latitude (10th), longitude (11th)
                 columns = line.rstrip("\n").split("\t")
                 if columns[1] == zone:
                     return float(columns[9]), float(columns[10])
-        raise ValueError(f"Postal code '{postal_code}' was not found on the map.")
+        raise ValueError(f"Postal code zone '{zone}' was not found on the map.")
 
     elif LOCATION_PROVIDER == "geocoder_ca":
-        # geocoder.ca knows Canadian postal codes (OpenStreetMap/Nominatim misses many, e.g. J3Y 5E8)
+        # geocoder.ca knows Canadian postal codes (OpenStreetMap/Nominatim misses many, e.g. J3Y 5E8).
+        # Not used since GeoNames (2026-10-21), and now it would only get the zone: it may not find it.
         response = requests.get(
             GEOCODER_CA_URL,
-            params={"postal": postal_code.replace(" ", ""), "json": 1},  # "J3Y 5E8" → "J3Y5E8"
+            params={"postal": zone, "json": 1},
             headers={"User-Agent": "EasyGrocery-student-project"},       # say who we are
             timeout=20,
         )
@@ -352,14 +354,15 @@ def get_coordinates(postal_code):
         response.raise_for_status()  # exception if the server answers with another error
         answer = response.json()
         if "error" in answer or not answer.get("latt"):
-            raise ValueError(f"Postal code '{postal_code}' was not found on the map.")
+            raise ValueError(f"Postal code zone '{zone}' was not found on the map.")
         return float(answer["latt"]), float(answer["longt"])  # geocoder.ca writes latitude "latt", longitude "longt"
 
     elif LOCATION_PROVIDER == "nominatim":
         # Nominatim asks every app to say its name (their rules). Max 1 request per second.
+        # Not used since GeoNames (2026-10-21), and now it would only get the zone: it may not find it.
         geolocator = Nominatim(user_agent="EasyGrocery-student-project")
         # country_codes="ca" → only search in Canada; timeout → stop waiting after 20 seconds
-        location = geolocator.geocode(postal_code, country_codes="ca", timeout=20)
+        location = geolocator.geocode(zone, country_codes="ca", timeout=20)
 
     else:
         # Any other value in LOCATION_PROVIDER is not built yet
@@ -367,7 +370,7 @@ def get_coordinates(postal_code):
 
     # If the service found nothing, it gives back None → stop with a clear message
     if location is None:
-        raise ValueError(f"Postal code '{postal_code}' was not found on the map.")
+        raise ValueError(f"Postal code zone '{zone}' was not found on the map.")
 
     return location.latitude, location.longitude
 
@@ -826,11 +829,16 @@ def wait_for_flyers():
         last_flyer_request[0] = time.time()
 
 
-def ask_all_flyer_deals(postal_code, chains):
-    """Ask Economilk for all the deals in effect near a postal code (e.g. "J4K 1N1") in these chains, page by page
-    (about 1 400 deals = 7 pages, 2 to 3 seconds). [] if Economilk cannot place the postal code: it would then mix
+def ask_all_flyer_deals(zone, chains):
+    """Ask Economilk for all the deals in effect near a postal code zone (e.g. "J4K") in these chains, page by page
+    (about 1 400 deals = 7 pages, 2 to 3 seconds). [] if Economilk cannot place the zone: it would then mix
     the flyers of every region, with no error (their guide)."""
-    code = postal_code.replace(" ", "")
+    # Economilk needs a full postal code ("H2X" alone is refused: error 422), but we only keep the zone
+    # (decision 2026-11-22). So we send the zone + FLYERS_POSTAL_ENDING ("H2X0A0"), never the user's own
+    # code: Economilk places such a code at the center of the zone. Checked 2026-11-22: the same 1 347 deals
+    # for "H2X0A0" as for "H2X1Y4", and for "G5B0A0" as for "G5B1A1". Not written in their guide: if Economilk
+    # refuses it one day, there are no flyer deals and the website compares the prices of épiceries.ca only.
+    code = zone[:3] + FLYERS_POSTAL_ENDING
     with requests.Session() as session:  # one open connection for all the pages (opening one takes about 1 s)
         session.headers["User-Agent"] = FLYERS_USER_AGENT  # say who we are (their rule)
         wait_for_flyers()
@@ -852,10 +860,10 @@ def ask_all_flyer_deals(postal_code, chains):
     return deals
 
 
-def flyer_deals(postal_code, chains):
-    """This week's flyer deals of these nearby chains, near the postal code, as products we can compare (see
-    read_flyer_deal). Remembered CACHE_HOURS, and asked again each day (the flyers change during the week).
-    None if Economilk does not answer: the website then compares the prices of épiceries.ca only."""
+def flyer_deals(zone, chains):
+    """This week's flyer deals of these nearby chains, near the postal code zone (e.g. "H2X"), as products we can
+    compare (see read_flyer_deal). Remembered CACHE_HOURS, and asked again each day (the flyers change during the
+    week). None if Economilk does not answer: the website then compares the prices of épiceries.ca only."""
     chains = sorted(chain for chain in set(chains) if chain in CHAIN_NAMES)
     if not chains:
         return []
@@ -863,7 +871,7 @@ def flyer_deals(postal_code, chains):
 
     def ask():
         deals = {}
-        for deal in ask_all_flyer_deals(postal_code, chains):
+        for deal in ask_all_flyer_deals(zone, chains):
             try:
                 product = read_flyer_deal(deal)
             except (ValueError, TypeError, KeyError, AttributeError):
@@ -873,7 +881,7 @@ def flyer_deals(postal_code, chains):
         return list(deals.values())
 
     try:
-        deals = remembered(("Economilk", postal_code.replace(" ", ""), tuple(chains), today), ask)
+        deals = remembered(("Economilk", zone[:3], tuple(chains), today), ask)
     except (requests.RequestException, ValueError, KeyError, TypeError):
         return None  # Economilk is down, busy or answered something else
     now = datetime.now(timezone.utc)

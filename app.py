@@ -1,7 +1,7 @@
 # app.py — the EpicerIA website (Streamlit), in French (project first called "EasyGrocery")
 #
 # What: the 4 screens of the approved mockup:
-#   1. "Accueil"      — the inputs (postal code, radius, trip type, grocery list)
+#   1. "Accueil"      — the inputs (postal code zone, radius, trip type, grocery list)
 #   2. "Précisions"   — which kind of each product (all questions on one screen)
 #   3. "Vos 3 options" — options A, B, C as cards ("trajet multiple")
 #      or "Vos magasins" — every nearby store, best first ("trajet unique")
@@ -338,16 +338,19 @@ def show_error(problem):
         st.error("Le service des codes postaux (geocoder.ca) est occupé. Attendez une dizaine de secondes et réessayez.")
     elif "Overpass" in text:             # store map service: busy
         st.error("Le service de carte qui trouve les épiceries (OpenStreetMap) est occupé. Réessayez dans une minute.")
+    elif "Invalid postal code" in text:  # Step 1: neither a zone ("H2X") nor a full code ("H2X 1Y4")
+        st.error("Code postal non valide : écrivez ses 3 premiers caractères (ex. H2X) ou le code complet (ex. H2X 1Y4).")
+    elif "was not found on the map" in text:  # Step 2: a zone that does not exist (e.g. "Z9Z")
+        st.error("Zone de code postal introuvable : vérifiez les 3 premiers caractères (ex. H2X).")
     else:
         st.error(f"Oups, la recherche s'est arrêtée : {text}")
 
 
 @st.cache_data(show_spinner=False)
-def coordinates_of(postal_code):
-    """Same as eg.get_coordinates, but remembered: the same postal code is asked to
-    geocoder.ca only once (its free version blocks quick repeated requests).
-    Errors are not remembered, so a failed request can be tried again."""
-    return eg.get_coordinates(postal_code)
+def coordinates_of(zone):
+    """Same as eg.get_coordinates, but remembered: the same postal code zone (e.g. "H2X") is
+    looked for only once. Errors are not remembered, so a failed request can be tried again."""
+    return eg.get_coordinates(zone)
 
 
 @st.cache_data(show_spinner=False)
@@ -389,7 +392,8 @@ show_header(STEP_NUMBERS[stage])
 if stage == "form":
     with st.form("search"):
         left, right = st.columns(2)
-        postal_code_text = left.text_input("📍 Code postal", placeholder="H2X 1Y4")
+        # Only the zone (3 first characters) is needed, and only the zone is kept (decision 2026-11-22)
+        postal_code_text = left.text_input("📍 Code postal (les 3 premiers caractères suffisent)", placeholder="H2X")
         radius = right.pills("📏 Rayon", [2, 5, 10], default=5, required=True,
                              format_func=lambda value: f"{value} km")
         trip = st.pills("🚗 Type de trajet", list(TRIP_TYPES), default="multiple", required=True,
@@ -400,16 +404,16 @@ if stage == "form":
 
     if submitted:
         try:
-            # Step 1 — check and clean the 3 inputs
-            postal_code, grocery_list, radius_km = eg.read_inputs(postal_code_text, grocery_text, radius)
+            # Step 1 — check and clean the 3 inputs ("H2X 1Y4" → zone "H2X": the rest is not kept)
+            zone, grocery_list, radius_km = eg.read_inputs(postal_code_text, grocery_text, radius)
             missing_keys = eg.missing_ai_keys()  # the AI keys we need but do not have
             if missing_keys:
                 raise RuntimeError(f"clé(s) absente(s) : {', '.join(missing_keys)} (voir le README, section 3.2).")
 
             with st.status("Recherche en cours…", expanded=True) as status:
                 # Steps 2 and 3 — where is the user, which stores are near
-                st.write("📍 Localisation du code postal…")
-                latitude, longitude = coordinates_of(postal_code)
+                st.write(f"📍 Localisation de la zone {zone}…")
+                latitude, longitude = coordinates_of(zone)
                 st.write("🏪 Recherche des épiceries à proximité…")
                 nearby_stores = eg.find_nearby_stores(latitude, longitude, radius_km)
                 nearby_chains = [store["chain"] for store in nearby_stores]
@@ -421,7 +425,7 @@ if stage == "form":
                 st.write("🧠 Lecture de votre liste et des circulaires de la semaine…")
                 grocery_items = eg.run_in_parallel(lambda task: task(), [
                     lambda: eg.understand_list(grocery_list),
-                    lambda: eg.flyer_deals(postal_code, nearby_chains)])[0]  # [1] = the deals (remembered)
+                    lambda: eg.flyer_deals(zone, nearby_chains)])[0]  # [1] = the deals (remembered)
 
                 # Step 5 — search the products in épiceries.ca (all the chains at once)
                 labels = ", ".join(f"« {item['label']} »" for item in grocery_items)
@@ -442,7 +446,7 @@ if stage == "form":
 
             # Save everything (the page will be drawn again)
             st.session_state.update(
-                postal_code=postal_code, grocery_list=grocery_list, radius_km=radius_km, trip=trip,
+                zone=zone, grocery_list=grocery_list, radius_km=radius_km, trip=trip,
                 latitude=latitude, longitude=longitude, nearby_stores=nearby_stores,
                 nearby_chains=nearby_chains, grocery_items=grocery_items, search_results=search_results,
                 cut_words=cut_words, kinds_per_word=kinds_per_word, wanted_kinds=wanted_kinds,
@@ -480,7 +484,7 @@ elif stage == "clarify":
                 f'<div class="eg-chips">{chips}</div></div>', unsafe_allow_html=True)
     if eg.LOCATION_PROVIDER == "geonames":
         # The GeoNames file only knows the zone (3 first characters): distances are approximate
-        st.caption(f"📍 Position approximative : centre de la zone {st.session_state.postal_code[:3]} "
+        st.caption(f"📍 Position approximative : centre de la zone {st.session_state.zone} "
                    "(les distances sont approximatives).")
 
     # The quantities of the list, shown with each product, e.g. "riz" → " (50 kg)"
@@ -520,7 +524,7 @@ elif stage == "clarify":
         try:
             with st.spinner("Comparaison des prix dans chaque épicerie…"):
                 # This week's flyer deals (asked on screen 1 and remembered: no new request, unless the day changed)
-                flyers = eg.flyer_deals(st.session_state.postal_code, st.session_state.nearby_chains)
+                flyers = eg.flyer_deals(st.session_state.zone, st.session_state.nearby_chains)
                 # Step 7 — the matching product in each chain (AI + latest prices of each chain + flyers)
                 price_table, old_price_chains = eg.pick_matching_products(
                     choices, st.session_state.search_results, st.session_state.nearby_chains,
