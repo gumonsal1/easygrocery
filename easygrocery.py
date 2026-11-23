@@ -116,6 +116,7 @@ from pydantic import BaseModel          # describes the exact shape of an AI ans
 # =====================================================================
 
 MAX_STORES = 3                                       # max stores in option B
+MIN_SAVING_PER_EXTRA_STORE = 5.0                     # screen 3: one store more is recommended only if it saves this much more (decision 2026-11-23)
 LOCATION_PROVIDER = "geonames"                       # postal code → position: "geonames", "geocoder_ca" or "nominatim"
 # GeoNames file (free, CC-BY 4.0): position of the first 3 characters of each Canadian postal code (e.g. "J3Y")
 GEONAMES_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "geonames_CA.txt")
@@ -1723,6 +1724,34 @@ def calculate_options(price_table, store_distances):
         "B": best_option(price_table, MAX_STORES, store_distances),  # cheapest possible
         "C": best_option(price_table, 2, store_distances),           # balanced: up to 2 stores (Q3)
     }
+
+
+def recommended_option(options):
+    """The letter of the option to recommend on screen 3 ("A", "B" or "C"; None if no option is possible).
+
+    Decision of the team (2026-11-23): nobody goes to one more store to save 2 $. So an option with more
+    stores is recommended only if EACH store more saves at least MIN_SAVING_PER_EXTRA_STORE (5 $):
+    1 → 2 stores: 5 $, 2 → 3 stores: 5 $, 1 → 3 stores: 10 $.
+    The saving must be there for BOTH amounts, because each one alone can mislead (saved tests of 2026-11-22):
+      - "total" (the same quantity in every store): 3 stores near H2X 1Y4 saved 7,63 $ against 2 stores,
+        but cost 2,73 $ more at the cash register;
+      - "package_total" (what you pay): near J7V 8P7, option C looked 31,93 $ cheaper than A, mostly because
+        it bought 390 g of steak (16,19 $) instead of 1 kg (39,66 $).
+    Each option is compared with the one recommended so far (fewer stores). So if 2 stores are not worth it,
+    3 stores are compared with 1 store (10 $), not with these 2 stores.
+    The options A, B, C themselves do not change: only which one is recommended."""
+    # The possible options, fewest stores first (then the cheapest)
+    letters = sorted((letter for letter, option in options.items() if option is not None),
+                     key=lambda letter: (len(options[letter]["stores"]), options[letter]["total"], letter))
+    if not letters:
+        return None
+    best = letters[0]
+    for letter in letters[1:]:
+        extra = len(options[letter]["stores"]) - len(options[best]["stores"])  # stores more than the best so far
+        if extra > 0 and all(round(options[best][amount] - options[letter][amount], 2) >= MIN_SAVING_PER_EXTRA_STORE * extra
+                             for amount in ("total", "package_total")):
+            best = letter  # worth the trips: e.g. 3 stores that save 12 $ at the cash and 11 $ for the same quantity
+    return best
 
 
 def rank_single_stores(price_table, store_distances):

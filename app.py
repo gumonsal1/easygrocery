@@ -186,6 +186,26 @@ def price_lines(option):
             f'<p class="eg-compare">Comparaison : {money(option["total"])} ({compared_basis()})</p>')
 
 
+def not_recommended_note(option, best_letter, options):
+    """Screen 3: why an option with more stores than the recommended one is not recommended (rule of the team,
+    2026-11-23, see eg.recommended_option), e.g. « Pas recommandé : 2 magasins de plus que l'option A pour moins
+    de 10,00 $ d'économie (à quantité égale). » ("" for an option with fewer or as many stores)."""
+    best = options[best_letter]
+    extra = len(option["stores"]) - len(best["stores"])
+    if extra <= 0:
+        return ""
+    needed = eg.MIN_SAVING_PER_EXTRA_STORE * extra
+    # Which amount saves too little: the same quantity in every store, the amount to pay, or both
+    too_small = [name for amount, name in (("total", "à quantité égale"), ("package_total", "à la caisse"))
+                 if round(best[amount] - option[amount], 2) < needed]
+    if not too_small:
+        return ""
+    why = f" ({too_small[0]})" if len(too_small) == 1 else ""
+    stores = f"{extra} magasin{'s' if extra > 1 else ''} de plus"
+    return (f'<p class="eg-compare">🚶 Pas recommandé : {stores} que l\'option {best_letter} pour moins de '
+            f"{money(needed)} d'économie{why}.</p>")
+
+
 def compared_note():
     """The note under the totals of screen 3: which quantity of each product they are for."""
     asked, not_converted, others = [], [], False
@@ -199,13 +219,13 @@ def compared_note():
             if quantity:   # e.g. "2 L" of a product sold per 100 g
                 not_converted.append(f"{word} ({asked_text(*quantity['asked'])})")
     if not asked and not not_converted:  # the list asks no quantity
-        text = ("⚖️ Classement selon le prix pour 1 kg / 1 L / 1 unité de chaque produit (la même quantité "
+        text = ("⚖️ « Comparaison » : le prix pour 1 kg / 1 L / 1 unité de chaque produit (la même quantité "
                 "partout). En grand : ce que vous payez pour les emballages.")
     else:
         compared = [f"les quantités de votre liste ({' · '.join(asked)})"] if asked else []
         if others:
             compared.append(f"1 kg / 1 L / 1 unité {'des autres produits' if asked else 'de chaque produit'}")
-        text = f"⚖️ Classement selon le prix pour {' et pour '.join(compared)}, pour comparer équitablement."
+        text = f"⚖️ « Comparaison » : le prix pour {' et pour '.join(compared)} (la même quantité partout)."
         if not_converted:
             text += f" Quantité non convertie : {', '.join(not_converted)}."
         text += " En grand : ce que vous payez pour les emballages (leur nombre est dans le détail)."
@@ -569,17 +589,19 @@ elif stage == "clarify":
 elif stage == "options":
     options = st.session_state.options
     option_a = options["A"]
-    # The cheapest possible option gets the trophy
-    cheapest = min((o["total"] for o in options.values() if o is not None))
+    # The recommended option gets the trophy: one store more only if it saves at least 5 $ more, for the same
+    # quantity AND at the cash register (rule of the team, 2026-11-23, see eg.recommended_option)
+    best_letter = eg.recommended_option(options)
+    best_stores = options[best_letter]["stores"] if best_letter else None
 
     show_title("Vos 3 options", "La même liste, trois façons de l'acheter.")
     columns = st.columns(3)
     for column, (letter, option) in zip(columns, options.items()):
-        is_best = option is not None and option["total"] == cheapest
+        is_best = option is not None and option["stores"] == best_stores  # B and C can be the same option
         # key "best_…" → the green frame (see style.css); height="stretch" → the 3 cards have the same height
         with column.container(border=True, height="stretch", key=f"{'best_' if is_best else ''}card_{letter}"):
             # The same first line in the 3 cards (hidden if not the best), so that the prices stay side by side
-            ribbon = f'<span class="eg-best{"" if is_best else " eg-hidden"}">🏆 Meilleur prix unitaire</span>'
+            ribbon = f'<span class="eg-best{"" if is_best else " eg-hidden"}">🏆 Recommandé</span>'
             label = f'<p class="eg-label">{letter} · {OPTION_TITLES[letter]}</p>'
             if option is None:
                 st.markdown(f'<div class="eg-block">{ribbon}{label}<p class="eg-price eg-medium">Impossible</p>'
@@ -593,8 +615,9 @@ elif stage == "options":
             else:
                 badge = f'<span class="eg-badge eg-grey">{stores} {"magasin" if stores == 1 else "magasins"}</span>'
             to_pay, comparison = price_lines(option)
+            why_not = "" if is_best else not_recommended_note(option, best_letter, options)
             st.markdown(f'<div class="eg-block">{ribbon}{label}{to_pay}'
-                        f'<p class="eg-stores">{eg.store_names(option)}</p>{badge}{comparison}</div>',
+                        f'<p class="eg-stores">{eg.store_names(option)}</p>{badge}{comparison}{why_not}</div>',
                         unsafe_allow_html=True)
             if st.button("Choisir", key=f"choose_{letter}", width="stretch",
                          type="primary" if is_best else "secondary"):
@@ -603,6 +626,9 @@ elif stage == "options":
             show_calculation(option)
 
     compared_note()
+    st.markdown(f'<p class="eg-note">🏆 Recommandé : un magasin de plus seulement s\'il fait économiser au moins '
+                f"{money(eg.MIN_SAVING_PER_EXTRA_STORE)} de plus, à quantité égale et à la caisse.</p>",
+                unsafe_allow_html=True)
     old_prices_note()
     missing = next(o["missing"] for o in options.values() if o is not None)
     if missing:
