@@ -25,6 +25,8 @@ Projet universitaire — HEC Montréal, cours TECH 60711 (automne 2026).
 | Rayon en km | `5` |
 | Type de trajet (choix ajouté le 27 octobre 2026) | *Trajet multiple* (par défaut, jusqu'à 3 magasins) ou *Trajet unique* (1 magasin) |
 
+**Écran 1 (maquette de l'équipe, 23 novembre 2026).** En haut, « Comment ça marche » en 3 étapes numérotées, puis le formulaire. Sous le bouton, l'avis de confidentialité et le lien « Politique de confidentialité », qui ouvre une fenêtre (texte dans `politique_confidentialite.md`).
+
 **Sortie en trajet multiple : les 3 options d'achat.** L'utilisateur choisit A, B ou C :
 
 | Option | Nom | Signification |
@@ -126,6 +128,7 @@ Puis ouvrir http://localhost:8501 dans le navigateur. Le site a 4 écrans : accu
 | Comparer les quantités | **Prix unitaire** (par 100 g, 100 ml ou unité) | 200 g à 15 $ est meilleur que 100 g à 10 $ ; on compare seulement des unités identiques |
 | Montant affiché à l'écran 3 (23 novembre 2026) | En grand, le **montant à payer** (« ≈ 19,12 $ à payer », le même qu'à l'écran 4) ; en petit, la comparaison (« Comparaison : 11,07 $ (1 kg / 1 L / 1 unité) »). Les options A, B, C restent calculées sur la comparaison (étiquette « 🏆 Meilleur prix unitaire », remplacée le même jour par « 🏆 Recommandé », voir la ligne suivante) ; l'économie affichée (« −1,98 $ ») est celle du montant à payer, par rapport à l'option A | Avant, le grand chiffre de l'écran 3 (la comparaison) n'était pas celui de l'écran 4 (ex. 11,07 $ puis ≈ 19,12 $), ce qui pouvait surprendre. Option 2 choisie par l'équipe parmi 3 propositions |
 | Magasin de plus (23 novembre 2026) | L'option **recommandée** (🏆, cadre et bouton verts) ajoute un magasin seulement s'il fait économiser **au moins 5 $ de plus par magasin** (`MIN_SAVING_PER_EXTRA_STORE`), à la fois à quantité égale (« Comparaison ») et à la caisse (« à payer ») : de 1 à 2 magasins, 5 $ ; de 2 à 3, 5 $ ; de 1 à 3, 10 $. Les options A, B, C ne changent pas ; une option non recommandée dit pourquoi (« Pas recommandé : 2 magasins de plus que l'option A pour moins de 10,00 $ d'économie ») | Personne ne fait 3 arrêts pour économiser 2 $. Les deux montants, car chacun seul peut tromper : à la caisse seulement, l'option C près de J7V 8P7 semblait 31,93 $ moins chère que A surtout parce qu'elle achetait 390 g de bifteck au lieu de 1 kg ; à quantité égale seulement, 3 magasins près de H2X 1Y4 économisaient 7,63 $ mais coûtaient 2,73 $ de plus à la caisse. Sur nos 6 listes de test du 22 novembre (5 produits) : 1 magasin recommandé dans 5 listes, 2 dans 1 (avant : 3 magasins dans 5 listes) |
+| Avis et politique de confidentialité (23 novembre 2026) | Sous le bouton de l'écran 1, l'avis écrit par l'équipe (zone du code postal, aucun compte, données temporaires, liste analysée par l'IA Claude hors Québec, jusqu'à 30 jours) et un vrai lien « Politique de confidentialité » qui ouvre une fenêtre. Son texte est dans `politique_confidentialite.md` (modifiable sans toucher au code) : ce qui est recueilli, qui reçoit quoi (Streamlit et Anthropic aux États-Unis, épiceries.ca, Economilk, OpenStreetMap), combien de temps (la session ; les réponses réutilisées 24 h restent en mémoire jusqu'au redémarrage du site, jamais dans un fichier) | Loi 25 : dire clairement ce qu'on recueille, pourquoi, à qui on le communique (hors Québec) et combien de temps. Un texte qui ressemble à un lien sans en être un tromperait l'utilisateur. Durée chez Anthropic vérifiée le 23 novembre 2026 : 30 jours par défaut pour l'API, plus longtemps seulement en cas d'abus ou d'obligation légale |
 | Total des options | Coût de la **même quantité** dans chaque magasin : la quantité écrite dans la liste (« 50kg de riz »), sinon 1 kg / 1 L / 1 unité de chaque produit ; + le total à payer pour les emballages (ex. 7 sacs de 8 kg) | Comparaison juste + idée de ce qu'on paie à la caisse. Avant le 1er novembre 2026, « 24 boîtes de conserve de tomates, 50kg de riz, 12L d'eau » donnait le prix de 1 kg / 1 L / 1 unité, et l'IA oubliait « de conserve » |
 | Option C | Meilleur total avec au plus 2 magasins | Simple à expliquer |
 | Erreurs | Une exception avec un message clair (pas de données inventées) | KISS |
@@ -175,6 +178,7 @@ La **Partie 3** du notebook contient 6 tests automatiques (sans IA) : lecture de
 ├── easygrocery.py             ← les fonctions (copiées du notebook), utilisées par le site web
 ├── app.py                     ← le site web Streamlit, en français (4 écrans)
 ├── style.css                  ← l'apparence du site (tailles, cartes, les 4 étapes en haut de l'écran)
+├── politique_confidentialite.md ← la politique de confidentialité ouverte par le lien de l'écran 1
 ├── .streamlit/config.toml     ← les couleurs du site (vert « marché »)
 ├── update_stores.py           ← télécharge (à la main) la liste des épiceries du Québec depuis OpenStreetMap
 ├── data/stores_QC.json        ← cette liste (créée par update_stores.py ; © OpenStreetMap, ODbL)

@@ -67,12 +67,21 @@
                       font-weight: 600; padding: 2px 10px; border-radius: 999px; margin-bottom: 0.35rem;}
 .stMarkdown .eg-best.eg-hidden {visibility: hidden;}  /* keeps the same height in the other cards */
 
-/* ---------- Screen 1: how it works + the chains ---------- */
-.stMarkdown .eg-how {display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.75rem;
-                     margin-top: 0.5rem;}
-.stMarkdown .eg-how > div {background: var(--eg-soft); border-radius: 1rem; padding: 0.9rem 1rem;}
+/* ---------- Screen 1: how it works (above the form, mockup 2026-11-23), the privacy notice, the chains ---------- */
+.stMarkdown p.eg-how-heading {font-size: 1.2rem; font-weight: 700; color: var(--eg-text); margin: 0.2rem 0 0.6rem 0;}
+.stMarkdown .eg-how {display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.75rem;}
+.stMarkdown .eg-how > div {display: flex; align-items: flex-start; gap: 0.75rem; background: var(--eg-soft);
+                           border-radius: 1rem; padding: 0.9rem 1rem;}
+.stMarkdown .eg-how-number {flex: none; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--eg-green);
+                            color: #FFFFFF; display: flex; align-items: center; justify-content: center;
+                            font-weight: 700; font-size: 0.95rem;}
 .stMarkdown .eg-how p {margin: 0; font-size: 0.9rem; color: var(--eg-muted);}
 .stMarkdown .eg-how p.eg-how-title {font-weight: 600; color: var(--eg-text); font-size: 1rem; margin-bottom: 0.15rem;}
+/* Under the search button: the privacy notice, then the link to the policy (a "tertiary" button = plain text) */
+.stMarkdown p.eg-privacy {font-size: 0.8rem; color: var(--eg-muted); text-align: center; margin: 0;}
+.st-key-privacy_link {align-self: center; margin-top: 0.2rem;}  /* right under the notice (see .eg-block) */
+.st-key-privacy_link button {min-height: 0; padding: 0; color: var(--eg-green);}
+.st-key-privacy_link button p {font-size: 0.8rem; text-decoration: underline;}
 .stMarkdown .eg-chips {display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem;}
 .stMarkdown .eg-chip {background: #FFFFFF; border: 1px solid var(--eg-border); border-radius: 999px;
                       padding: 2px 12px; font-size: 0.85rem; color: var(--eg-text);}

@@ -51,6 +51,16 @@ DISCLAIMER = (
     f"{APP_NAME} n'est affilié à aucune épicerie."
 )
 
+# Screen 1, under the search button: what we do with the data (text of the team, 2026-11-23). The details are in
+# the privacy policy, opened by the link « Politique de confidentialité » (the team can edit that file).
+PRIVACY_NOTICE = (
+    "Nous utilisons la zone de votre code postal (ex. « H2X ») pour repérer les magasins près de vous. "
+    "Aucun compte ni nom n'est demandé. Vos données sont conservées temporairement, puis supprimées. "
+    "Le texte de votre liste est analysé par l'IA Claude (Anthropic, hors Québec), qui peut le conserver "
+    "jusqu'à 30 jours."
+)
+PRIVACY_POLICY_FILE = Path(__file__).with_name("politique_confidentialite.md")
+
 OPTION_TITLES = {"A": "Un seul magasin", "B": "Le moins cher", "C": "Équilibré (2 magasins max)",
                  "U": "Trajet unique"}  # "U" = the store chosen on the "Vos magasins" screen
 TRIP_TYPES = {"multiple": "🗺️ Trajet multiple (jusqu'à 3 magasins)", "unique": "🏪 Trajet unique (1 magasin)"}
@@ -360,6 +370,24 @@ def show_title(title, subtitle=""):
     st.markdown(f'<div class="eg-block eg-close">{text}</div>', unsafe_allow_html=True)
 
 
+def show_how_it_works():
+    """Screen 1, above the form (mockup of the team, 2026-11-23; before, under the form): how the site works,
+    in 3 numbered cards."""
+    cards = [("Écrivez votre liste", "En français, en anglais ou en texte libre, avec ou sans quantités."),
+             ("Précisez vos produits", "L'IA lit votre liste et vous propose les types de chaque produit."),
+             ("Comparez les prix", "Un seul magasin ou plusieurs : choisissez, puis suivez votre liste et la carte.")]
+    cards_html = "".join(f'<div><span class="eg-how-number">{number}</span><div><p class="eg-how-title">{title}</p>'
+                         f"<p>{text}</p></div></div>" for number, (title, text) in enumerate(cards, start=1))
+    st.markdown('<div class="eg-block"><p class="eg-how-heading" role="heading" aria-level="2">Comment ça marche</p>'
+                f'<div class="eg-how">{cards_html}</div></div>', unsafe_allow_html=True)
+
+
+@st.dialog("Politique de confidentialité", width="large")
+def show_privacy_policy():
+    """The privacy policy in a window over screen 1 (the list being written stays as it is)."""
+    st.markdown(PRIVACY_POLICY_FILE.read_text(encoding="utf-8"))
+
+
 def show_error(problem):
     """Show a clear message in French (the functions raise errors in English)."""
     text = str(problem)
@@ -427,17 +455,25 @@ show_header(STEP_NUMBERS[stage])
 # =====================================================================
 
 if stage == "form":
-    with st.form("search"):
-        left, right = st.columns(2)
-        # Only the zone (3 first characters) is needed, and only the zone is kept (decision 2026-11-22)
-        postal_code_text = left.text_input("📍 Code postal (les 3 premiers caractères suffisent)", placeholder="H2X")
-        radius = right.pills("📏 Rayon", [2, 5, 10], default=5, required=True,
-                             format_func=lambda value: f"{value} km")
-        trip = st.pills("🚗 Type de trajet", list(TRIP_TYPES), default="multiple", required=True,
-                        format_func=TRIP_TYPES.get)
-        grocery_text = st.text_area("📝 Votre liste (français, anglais ou texte libre)",
-                                    placeholder="épinards, tomates")
-        submitted = st.form_submit_button("🔍 Trouver les meilleurs prix", type="primary", width="stretch")
+    show_how_it_works()  # first how the site works, then the form (mockup of the team, 2026-11-23)
+
+    # One card: the form, then under its button what we do with the data and the link to the policy (a button
+    # cannot be inside a form, so the card is a container around the form)
+    with st.container(border=True, key="search_card"):
+        with st.form("search", border=False):
+            left, right = st.columns(2)
+            # Only the zone (3 first characters) is needed, and only the zone is kept (decision 2026-11-22)
+            postal_code_text = left.text_input("📍 Code postal (les 3 premiers caractères suffisent)", placeholder="H2X")
+            radius = right.pills("📏 Rayon", [2, 5, 10], default=5, required=True,
+                                 format_func=lambda value: f"{value} km")
+            trip = st.pills("🚗 Type de trajet", list(TRIP_TYPES), default="multiple", required=True,
+                            format_func=TRIP_TYPES.get)
+            grocery_text = st.text_area("📝 Votre liste (français, anglais ou texte libre)",
+                                        placeholder="épinards, tomates")
+            submitted = st.form_submit_button("🔍 Trouver les meilleurs prix", type="primary", width="stretch")
+        st.markdown(f'<p class="eg-privacy">{html.escape(PRIVACY_NOTICE)}</p>', unsafe_allow_html=True)
+        if st.button("Politique de confidentialité", type="tertiary", key="privacy_link"):
+            show_privacy_policy()  # a window over the page: what is being written stays
 
     if submitted:
         try:
@@ -492,18 +528,10 @@ if stage == "form":
         except Exception as problem:  # any error → clear message, the user can try again
             show_error(problem)
 
-    # Under the form: how the site works in 3 steps, and the chains we look for near the user
+    # Under the form: the chains we look for near the user (how the site works is now above the form)
     chains = "".join(f'<span class="eg-chip">{name}</span>' for name in eg.CHAIN_NAMES.values())
-    st.markdown(
-        '<div class="eg-block"><div class="eg-how">'
-        '<div><p class="eg-how-title">📝 1. Écrivez votre liste</p>'
-        '<p>En français, en anglais ou en texte libre, avec ou sans quantités.</p></div>'
-        '<div><p class="eg-how-title">🧠 2. Précisez vos produits</p>'
-        "<p>L'IA lit votre liste et vous propose les types de chaque produit.</p></div>"
-        '<div><p class="eg-how-title">💰 3. Comparez les prix</p>'
-        '<p>Un seul magasin ou plusieurs : choisissez, puis suivez votre liste et la carte.</p></div></div>'
-        '<p class="eg-label" style="margin-top: 1rem">Épiceries recherchées près de chez vous :</p>'
-        f'<div class="eg-chips">{chains}</div></div>', unsafe_allow_html=True)
+    st.markdown('<div class="eg-block"><p class="eg-label">Épiceries recherchées près de chez vous :</p>'
+                f'<div class="eg-chips">{chains}</div></div>', unsafe_allow_html=True)
 
 
 # =====================================================================
