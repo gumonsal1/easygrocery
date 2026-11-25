@@ -212,22 +212,60 @@ def price_lines(option):
 
 def not_recommended_note(option, best_letter, options):
     """Screen 3: why an option with more stores than the recommended one is not recommended (rule of the team,
-    2026-11-23, see eg.recommended_option), e.g. « Pas recommandé : 2 magasins de plus que l'option A pour moins
-    de 10,00 $ d'économie (à quantité égale). » ("" for an option with fewer or as many stores)."""
+    2026-11-23, see eg.recommended_option), with what it really saves more than the recommended option, e.g.
+    « Pas recommandé : 1 magasin de plus que l'option A pour seulement 0,51 $ d'économie (il en faut au moins
+    5,00 $). » ("" for an option with fewer or as many stores).
+    Since 2026-11-24 the note gives that saving: next to the « Économie estimée » (measured against the most
+    expensive store, see saving_badge), « pour moins de 5,00 $ d'économie » could be read as about that pill."""
     best = options[best_letter]
     extra = len(option["stores"]) - len(best["stores"])
     if extra <= 0:
         return ""
     needed = eg.MIN_SAVING_PER_EXTRA_STORE * extra
     # Which amount saves too little: the same quantity in every store, the amount to pay, or both
-    too_small = [name for amount, name in (("total", "à quantité égale"), ("package_total", "à la caisse"))
+    too_small = [(amount, name) for amount, name in (("total", "à quantité égale"), ("package_total", "à la caisse"))
                  if round(best[amount] - option[amount], 2) < needed]
     if not too_small:
         return ""
-    why = f" ({too_small[0]})" if len(too_small) == 1 else ""
-    stores = f"{extra} magasin{'s' if extra > 1 else ''} de plus"
-    return (f'<p class="eg-compare">🚶 Pas recommandé : {stores} que l\'option {best_letter} pour moins de '
-            f"{money(needed)} d'économie{why}.</p>")
+    # The saving shown: of the amount that saves too little; if both do, of the amount to pay (the big numbers of
+    # the two cards: 16,16 $ − 15,65 $ = 0,51 $), without naming it
+    amount, name = too_small[0] if len(too_small) == 1 else too_small[1]
+    saving = round(best[amount] - option[amount], 2)
+    stores = f"{extra} magasin{'s' if extra > 1 else ''} de plus que l'option {best_letter}"
+    if saving > 0:
+        where = f" {name}" if len(too_small) == 1 else ""
+        why = f" pour seulement {money(saving)} d'économie{where} (il en faut au moins {money(needed)})"
+    elif saving == 0:
+        why = f", sans économie {name}"
+    else:  # e.g. a bigger package: this option costs more at the cash register
+        why = f", et {money(-saving)} de plus {name}"
+    return f'<p class="eg-compare">🚶 Pas recommandé : {stores}{why}.</p>'
+
+
+def savings_reference(ranking):
+    """Screen 3, « Économie estimée » (asked by the team, 2026-11-24): the store it is measured against, i.e. the
+    most expensive nearby store that has the WHOLE list (highest « Comparaison », the last complete store of
+    « Vos magasins »), and whether it is the only store with the whole list. A store with a missing product does
+    not count: its total is for fewer products. Returns (store, only_one), or (None, False) if no store has it all."""
+    complete = [store for store in ranking if not store["missing_here"]]
+    if not complete:
+        return None, False
+    return max(complete, key=lambda store: (store["total"], store["package_total"])), len(complete) == 1
+
+
+def saving_badge(option, reference):
+    """Screen 3: the pill « Économie estimée : 3,64 $ » of a card and, under it, which store it is measured against
+    (see savings_reference). The saving is on the amount to pay (the big number), and shown only if the option also
+    costs less for the same quantity: otherwise a bigger package could look like a saving (same idea as the 5 $
+    rule). "" if there is no saving to show."""
+    if reference is None:
+        return ""
+    saving = round(reference["package_total"] - option["package_total"], 2)
+    if saving <= 0 or round(reference["total"] - option["total"], 2) <= 0:
+        return ""
+    return (f'<span class="eg-badge eg-saving">Économie estimée : {money(saving)}</span>'
+            f'<p class="eg-compare">par rapport à {eg.CHAIN_NAMES[reference["stores"][0]]} '
+            f'(≈ {money(reference["package_total"])} à payer)</p>')
 
 
 def same_result(one, other):
@@ -722,10 +760,12 @@ elif stage == "clarify":
 
 elif stage == "options":
     options = st.session_state.options
-    option_a = options["A"]
     # The recommended option gets the trophy: one store more only if it saves at least 5 $ more, for the same
     # quantity AND at the cash register (rule of the team, 2026-11-23, see eg.recommended_option)
     best_letter = eg.recommended_option(options)  # always the first of its same results: its card is shown
+    # « Économie estimée » (2026-11-24): against the most expensive store that has the whole list (math only)
+    reference, only_one = savings_reference(st.session_state.ranking)
+    saving_shown = False  # True once a card shows its « Économie estimée » (then the note under the cards says how)
 
     # Each different result once: when B (or C) is the same as an option before it, one card says both
     cards = distinct_options(options)
@@ -750,11 +790,11 @@ elif stage == "options":
                             "<p class='eg-label'>Aucun magasin n'a toute votre liste.</p></div>", unsafe_allow_html=True)
                 continue
             stores = len(option["stores"])
-            # The saving on the amount to pay (the big number), only if this option really costs less than A
-            if option_a is not None and option["package_total"] < option_a["package_total"]:
-                saving = option_a["package_total"] - option["package_total"]
-                badge = f'<span class="eg-badge">−{money(saving)} · {stores} magasins</span>'
-            else:
+            # « Économie estimée : 3,64 $ » against the most expensive store (asked by the team, 2026-11-24; before:
+            # « −0,51 $ · 2 magasins » against option A, so the recommended option A never showed a saving)
+            badge = saving_badge(option, reference)
+            saving_shown = saving_shown or bool(badge)
+            if not badge:
                 badge = f'<span class="eg-badge eg-grey">{stores} {"magasin" if stores == 1 else "magasins"}</span>'
             to_pay, comparison = price_lines(option)
             why_not = "" if is_best else not_recommended_note(option, best_letter, options)
@@ -769,6 +809,12 @@ elif stage == "options":
 
     show_ad(ads.cereal_banner())  # fake ad: right under the 3 cards
     compared_note()
+    if saving_shown:
+        name = eg.CHAIN_NAMES[reference["stores"][0]]
+        which = (f"{name}, la seule épicerie près de vous qui a toute votre liste" if only_one else
+                 f"{name}, l'épicerie la plus chère près de vous parmi celles qui ont toute votre liste")
+        st.markdown(f'<p class="eg-note">💰 Économie estimée : ce que vous payez de moins qu\'à {which}.</p>',
+                    unsafe_allow_html=True)
     st.markdown(f'<p class="eg-note">🏆 Recommandé : un magasin de plus seulement s\'il fait économiser au moins '
                 f"{money(eg.MIN_SAVING_PER_EXTRA_STORE)} de plus, à quantité égale et à la caisse.</p>",
                 unsafe_allow_html=True)

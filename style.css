@@ -65,6 +65,9 @@
 .stMarkdown .eg-badge {display: inline-block; background: var(--eg-mint); color: var(--eg-green-dark);
                        font-size: 0.8rem; font-weight: 600; padding: 2px 10px; border-radius: 999px;}
 .stMarkdown .eg-badge.eg-grey {background: var(--eg-soft); color: var(--eg-muted); font-weight: 400;}
+/* Screen 3: « Économie estimée : 3,64 $ » (mockup of the team, 2026-11-24): a gold pill, a bit bigger */
+.stMarkdown .eg-badge.eg-saving {background: #E9CC6F; color: #2E2400; font-size: 0.85rem; font-weight: 700;
+                                 padding: 3px 12px;}
 .stMarkdown .eg-best {display: inline-block; background: var(--eg-green); color: #FFFFFF; font-size: 0.75rem;
                       font-weight: 600; padding: 2px 10px; border-radius: 999px; margin-bottom: 0.35rem;}
 .stMarkdown .eg-best.eg-hidden {visibility: hidden;}  /* keeps the same height in the other cards */
