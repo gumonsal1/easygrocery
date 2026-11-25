@@ -447,8 +447,9 @@ def show_privacy_policy():
 
 # Screen 4, « Signaler un problème » (demo asked by the team, 2026-11-23): how shoppers could tell us about a
 # wrong price, a product out of stock or a wrong product. NOTHING is kept or sent (there is no database).
+# The window itself does not say it is a demo (Gustavo, 2026-11-23: no « Démo » note, no « Dans une vraie
+# version »); only the privacy policy says that nothing is kept.
 REPORT_PROBLEMS = ["💲 Prix erroné", "📦 Rupture de stock", "🔄 Mauvais produit", "✏️ Autre"]
-REPORT_DEMO_NOTE = "Démo : ce signalement n'est ni enregistré ni envoyé (pas de base de données)."
 
 
 @st.dialog("🚩 Signaler un problème")
@@ -460,16 +461,13 @@ def report_problem(product, store_text, key):
                 unsafe_allow_html=True)
     sent = st.session_state.get(f"report_sent_{key}")
     if sent:  # already sent: the thank-you (the report itself went nowhere)
-        st.success(f"Merci ! Signalement reçu : {sent}  \nDans une vraie version, il servirait à corriger les prix "
-                   "et à prévenir les autres clients d'une rupture de stock.")
-        st.caption(REPORT_DEMO_NOTE)
+        st.success(f"Merci ! Signalement reçu : {sent}")
         return
     with st.form(f"report_form_{key}", border=False):
         problem = st.pills("Quel est le problème ?", REPORT_PROBLEMS, key=f"report_problem_{key}")
         details = st.text_area("Précisions (facultatif)", key=f"report_details_{key}", max_chars=300, height=90,
                                placeholder="Ex. : 9,49 $ en magasin aujourd'hui · plus en stock depuis lundi")
         submitted = st.form_submit_button("Envoyer le signalement", type="primary", width="stretch")
-    st.caption(REPORT_DEMO_NOTE)
     if submitted:
         if not problem:
             st.warning("Choisissez d'abord le problème.")
