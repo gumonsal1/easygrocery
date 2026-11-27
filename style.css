@@ -58,6 +58,13 @@
 .stMarkdown p.eg-price.eg-medium {font-size: 1.5rem;}
 .stMarkdown p.eg-price small {font-size: 0.85rem; font-weight: 400; color: var(--eg-muted); letter-spacing: 0;}
 .stMarkdown p.eg-compare {font-size: 0.8rem; color: var(--eg-muted); margin: 0.45rem 0 0 0;}
+/* Screen 3: what a package holds, under the amount to pay (« pour 12 unités de 200 g », 2026-11-27) */
+.stMarkdown p.eg-units {font-size: 0.95rem; font-weight: 600; color: var(--eg-text); margin: 0.1rem 0 0 0;}
+/* Screen 3 (trajet unique): why the 🏆 costs more at the cash register (💡), and the store that costs less (💵) */
+.stMarkdown p.eg-why {font-size: 0.85rem; line-height: 1.45; border-radius: 0.6rem; padding: 0.45rem 0.75rem;
+                      margin: 0 0 0.6rem 0; background: var(--eg-mint); color: var(--eg-green-dark);}
+.stMarkdown p.eg-why.eg-cash {background: var(--eg-soft); color: var(--eg-text);}
+.stMarkdown .eg-nowrap {white-space: nowrap;}
 /* Screen 3: a card that is also another option (same result, 2026-11-23) */
 .stMarkdown p.eg-same {font-size: 0.8rem; font-weight: 600; color: var(--eg-green-dark); margin: 0.45rem 0 0 0;}
 .stMarkdown p.eg-stores {font-size: 1rem; font-weight: 600; margin: 0 0 0.5rem 0;}

@@ -17,6 +17,7 @@
 # otherwise we would call épiceries.ca and Gemini again at each click.
 
 import html
+import math
 import os
 import re
 from datetime import date
@@ -193,21 +194,161 @@ def compared_text(quantity):
     return asked_text(number, unit)
 
 
-def compared_basis():
-    """What the comparison amount of screen 3 is for: "1 kg / 1 L / 1 unité" of each product, or the quantities
-    of the list ("la même quantité partout")."""
-    for row in st.session_state.price_table.values():
-        product = next((p for p in row.values() if p is not None), None)
-        if ((product or {}).get("quantity") or {}).get("amount"):
-            return "la même quantité partout"
-    return "1 kg / 1 L / 1 unité"
+def size_text(amount, base):
+    """A size in French: (2400.0, "g") → "2,4 kg", (156.0, "g") → "156 g", (1500.0, "ml") → "1,5 L",
+    (500.0, "ml") → "500 ml", (30, "unité") → "30 unités"."""
+    if base != "unité" and amount >= 1000:
+        return asked_text(round(amount / 1000, 3), "kg" if base == "g" else "l")
+    return asked_text(round(amount, 1), base)
+
+
+def taken_home(product):
+    """What the shopper takes home for a product of screen 3: (number of units, size of one unit, base unit) for
+    ALL its packages (see eg.package_content and eg.to_pay), e.g. 2 packs of 12 × 200 g → (24, 200.0, "g").
+    None if we do not know it (see eg.package_content), or for a quantity whose packages we cannot count."""
+    content = eg.package_content(product)
+    quantity = product.get("quantity") or {}
+    if content is None or (quantity.get("amount") and not quantity.get("packages")):
+        return None
+    count, size, base = content
+    return count * (quantity.get("packages") or 1), size, base
+
+
+def sold_in_units(word):
+    """True if a nearby store sells this product in a pack of several units (e.g. 12 × 200 g): screen 3 then counts
+    the units in every store (« 12 unités de 200 g » / « 1 unité de 156 g »); otherwise it gives the size (« 8 kg »)."""
+    contents = (eg.package_content(p) for p in st.session_state.price_table[word].values() if p is not None)
+    return any(content and content[2] != "unité" and content[0] > 1 for content in contents)
+
+
+def content_text(content, in_units):
+    """(12, 200.0, "g") → "12 unités de 200 g"; (1, 156.0, "g") → "1 unité de 156 g" if in_units, else "156 g";
+    (30, 1.0, "unité") → "30 unités" (e.g. eggs)."""
+    count, size, base = content
+    if base == "unité":
+        return size_text(count, "unité")
+    if count == 1 and not in_units:
+        return size_text(size, base)
+    return f"{count} unité{'s' if count > 1 else ''} de {size_text(size, base)}"
+
+
+def format_line(option):
+    """Screen 3, under the amount to pay of a list of ONE product: what you take home, « pour 12 unités de 200 g »,
+    « pour 1 unité de 156 g », « pour 8 kg ». "" when we do not know it (see eg.package_content: we never guess a
+    number of units) and for several products (screen 4 gives each one).
+    Why (asked by the team, 2026-11-27): « on peut dire 9.97 pour 12 unités vs 1.49 pour une unité ? À l'étape 4
+    on voit 12x200g, mais on devrait voir ça un peu plus tôt »: next to the 🏆, 9,97 $ looked dearer than 1,49 $."""
+    if len(option["items"]) != 1:
+        return ""
+    word, (chain, product) = next(iter(option["items"].items()))
+    content = taken_home(product)
+    if content is None:
+        return ""
+    return f'<p class="eg-units">pour {content_text(content, sold_in_units(word) or content[0] > 1)}</p>'
+
+
+# The small amount of screen 3 for a list of ONE product without quantity: what it really is (eg.REFERENCE_QUANTITY)
+COMPARISON_NAMES = {"100g": "Prix au kilo", "100ml": "Prix au litre", "unité": "Prix à l'unité"}
+
+
+def comparison_label(option):
+    """The name of the small amount of screen 3, the one that ranks the stores (asked by the team, 2026-11-27:
+    « Comparaison » said nothing to a shopper): « Prix au kilo » / « Prix au litre » / « Prix à l'unité » for a
+    list of ONE product without quantity, « À quantité égale (2 kg) » for one product with a quantity, else
+    « À quantité égale » (the note under the cards says for which quantities, see compared_note)."""
+    if len(option["items"]) == 1:
+        (chain, product), = option["items"].values()
+        quantity = product.get("quantity") or {}
+        if quantity.get("amount"):
+            return f"À quantité égale ({compared_text(quantity)})"
+        if product["unit"] in COMPARISON_NAMES:
+            return COMPARISON_NAMES[product["unit"]]
+    return "À quantité égale"
 
 
 def price_lines(option):
     """Screen 3, option 2 chosen by the team (2026-11-23): the amount to pay BIG (the same as « À payer » on
-    screen 4), the fair comparison small (the options are still ranked by it)."""
-    return (f'<p class="eg-price">≈ {money(option["package_total"])} <small>à payer</small></p>',
-            f'<p class="eg-compare">Comparaison : {money(option["total"])} ({compared_basis()})</p>')
+    screen 4), the fair comparison small (the options are still ranked by it). Since 2026-11-27: under the big
+    amount, what you take home for a list of one product (see format_line); the small amount has a plain name
+    (see comparison_label)."""
+    return (f'<p class="eg-price">≈ {money(option["package_total"])} <small>à payer</small></p>{format_line(option)}',
+            f'<p class="eg-compare">{comparison_label(option)} : {money(option["total"])}</p>')
+
+
+def best_costs_more_note(best, cheap):
+    """Screen 3 (trajet unique), on the 🏆 store when another store with the whole list costs LESS at the cash
+    register (asked by the team, 2026-11-27): why, in money, e.g. « 💡 Plus cher aujourd'hui, mais pour 12 unités :
+    chez Metro, 12 unités coûteraient 17,88 $ (12 × 1,49 $). » For a list of several products, about the product
+    that makes most of the difference at the cash register without being dearer here for the same quantity
+    (« mais « kraft dinner » est pour 12 unités : … »).
+    The same number of units only when the other store sells single units that are not bigger (6 cans of 355 ml
+    are not 1 bottle of 2 L); otherwise the same amount, in whole packages there (« mais pour 8 kg : chez Metro,
+    8 kg coûteraient 19,96 $ (4 × 4,99 $) »). No number when we do not know the packages (see eg.package_content)
+    or when that number would not cost more there. HTML (the product name is escaped here)."""
+    one = len(best["items"]) == 1
+    # The product that explains it: dearer here at the cash register, but not dearer here for the same quantity
+    words = [word for word, (chain, here) in best["items"].items() if word in cheap["items"]
+             and eg.to_pay(here) > eg.to_pay(cheap["items"][word][1]) + 0.005
+             and eg.reference_cost(here) <= eg.reference_cost(cheap["items"][word][1]) + 0.005]
+    if not words:  # e.g. dearer here at the cash register because of a product that is dearer here anyway
+        return "💡 Plus cher aujourd'hui à la caisse, mais le moins cher à quantité égale."
+    word = max(words, key=lambda w: eg.to_pay(best["items"][w][1]) - eg.to_pay(cheap["items"][w][1]))
+    here, there = best["items"][word][1], cheap["items"][word][1]
+    what = "" if one else f" « {html.escape(word)} »"  # the product, when the list has several
+    bigger = "le format est plus grand" if one else f"« {html.escape(word)} » est dans un plus grand format"
+    general = f"💡 Plus cher aujourd'hui, car {bigger} : à quantité égale, c'est le moins cher."
+    mine, theirs = taken_home(here), taken_home(there)
+    quantity = here.get("quantity") or {}
+    if quantity.get("amount"):  # e.g. "2 kg de riz" and only bags of 8 kg here
+        wanted, of = compared_text(quantity), f" de{what}" if what else ""
+        reason = (f"il faut acheter {content_text(mine, False)}{of} pour avoir vos {wanted}" if mine else
+                  f"le format{of} est plus grand que vos {wanted}")
+        return f"💡 Plus cher aujourd'hui, car {reason} : à quantité égale, c'est le moins cher."
+    if not mine or not theirs or mine[2] != theirs[2]:
+        return general
+    count, size, base = mine
+    ways = []  # (packages there, what we compare, plural?, exact?), the first that costs more there is shown
+    if base != "unité" and count > 1 and theirs[0] == 1 and theirs[1] <= size + 1e-9:
+        ways.append((count, f"{count} unités", True, True))  # the same number of units (theirs are not bigger)
+    total, their_total = count * size, theirs[0] * theirs[1]  # the same amount, in whole packages there
+    packages = math.ceil(total / their_total - 1e-9)           # e.g. 8 kg = 4 bags of 2 kg
+    ways.append((packages, size_text(total, base), (total / 1000 if base != "unité" and total >= 1000 else total) >= 2,
+                 abs(packages * their_total - total) < 1e-6))
+    for packages, same, plural, exact in ways:
+        cost = packages * there["price"]
+        if cost <= eg.to_pay(here) + 0.005:
+            continue  # it would not cost more there: it would explain nothing (e.g. smaller units, cheaper each)
+        cost_text = f"{'' if exact else '≈ '}{money(cost)}"
+        if packages > 1:
+            cost_text += f" ({packages} × {money(there['price'])})"
+        start = "mais pour" if one else f"mais{what} est pour"
+        verb = "coûteraient" if plural else "coûterait"
+        there_name = eg.CHAIN_NAMES[cheap["stores"][0]]
+        # "eg-nowrap": on a phone, « 17,88 $ (12 × 1,49 $) » stays on one line
+        return (f"💡 Plus cher aujourd'hui, {start} {same} : chez {there_name}, {same} {verb} "
+                f'<span class="eg-nowrap">{cost_text}</span>.')
+    return general
+
+
+def cheaper_today_note(cheap):
+    """Screen 3 (trajet unique), on the store with the whole list that costs the least at the cash register, when
+    it is not the 🏆 (asked by the team, 2026-11-27): « 💵 Le moins cher à payer aujourd'hui, si 1 unité vous
+    suffit. » (for several products: « (formats plus petits) »)."""
+    if len(cheap["items"]) != 1:
+        return "💵 Le moins cher à payer aujourd'hui (formats plus petits)."
+    word, (chain, product) = next(iter(cheap["items"].items()))
+    quantity = product.get("quantity") or {}
+    if quantity.get("amount"):
+        return f"💵 Le moins cher à payer aujourd'hui pour vos {compared_text(quantity)}."
+    content = taken_home(product)
+    if content is None:
+        return "💵 Le moins cher à payer aujourd'hui, avec un plus petit format."
+    count, size, base = content
+    if base == "unité" or sold_in_units(word):
+        text, number = size_text(count, "unité"), count  # « 1 unité », « 12 unités »
+    else:
+        text, number = size_text(size, base), (size / 1000 if size >= 1000 else size)  # « 2 kg », « 1,5 L »
+    return f"💵 Le moins cher à payer aujourd'hui, si {text} vous {'suffit' if number < 2 else 'suffisent'}."
 
 
 def not_recommended_note(option, best_letter, options):
@@ -244,9 +385,10 @@ def not_recommended_note(option, best_letter, options):
 
 def savings_reference(ranking):
     """Screen 3, « Économie estimée » (asked by the team, 2026-11-24): the store it is measured against, i.e. the
-    most expensive nearby store that has the WHOLE list (highest « Comparaison », the last complete store of
-    « Vos magasins »), and whether it is the only store with the whole list. A store with a missing product does
-    not count: its total is for fewer products. Returns (store, only_one), or (None, False) if no store has it all."""
+    most expensive nearby store that has the WHOLE list (highest amount for the same quantity, the last complete
+    store of « Vos magasins »), and whether it is the only store with the whole list. A store with a missing product
+    does not count: its total is for fewer products. Returns (store, only_one), or (None, False) if no store has it
+    all."""
     complete = [store for store in ranking if not store["missing_here"]]
     if not complete:
         return None, False
@@ -305,29 +447,42 @@ def same_note(letters):
 
 
 def compared_note():
-    """The note under the totals of screen 3: which quantity of each product they are for."""
-    asked, not_converted, others = [], [], False
+    """The note under the totals of screen 3: what the small amount is (the same quantity in every store, it
+    compares the stores) and what the big one is. Since 2026-11-27 with the names of the cards (see
+    comparison_label): « Prix au kilo » for a list of one product, else « À quantité égale »."""
+    asked, not_converted, others, units, found = [], [], False, set(), 0
     for word, row in st.session_state.price_table.items():
-        product = next((p for p in row.values() if p is not None), None)
-        quantity = (product or {}).get("quantity")
+        products = [p for p in row.values() if p is not None]
+        if not products:
+            continue
+        found += 1
+        quantity = products[0].get("quantity")
         if quantity and quantity["amount"]:
             asked.append(f"{word} : {compared_text(quantity)}")
-        elif product is not None:
-            others = True  # compared for 1 kg / 1 L / 1 unit
-            if quantity:   # e.g. "2 L" of a product sold per 100 g
-                not_converted.append(f"{word} ({asked_text(*quantity['asked'])})")
-    if not asked and not not_converted:  # the list asks no quantity
-        text = ("⚖️ « Comparaison » : le prix pour 1 kg / 1 L / 1 unité de chaque produit (la même quantité "
-                "partout). En grand : ce que vous payez pour les emballages.")
+            continue
+        others = True  # compared for 1 kg / 1 L / 1 unit
+        units.update(p["unit"] for p in products)
+        if quantity:   # e.g. "2 L" of a product sold per 100 g
+            not_converted.append(f"{word} ({asked_text(*quantity['asked'])})")
+    not_converted_text = f" Quantité non convertie : {', '.join(not_converted)}." if not_converted else ""
+    unit = next(iter(units)) if len(units) == 1 else None
+    if found == 1 and not asked and unit in COMPARISON_NAMES:  # a list of one product: « Prix au kilo »
+        basis = {"100g": "1 kg", "100ml": "1 L", "unité": "1 unité"}[unit]
+        text = (f"⚖️ « {COMPARISON_NAMES[unit]} » : le prix de {basis}, la même quantité dans chaque épicerie (c'est "
+                f"lui qui les compare).{not_converted_text} En grand : ce que vous payez à la caisse, plus élevé quand "
+                "il faut acheter plusieurs unités ou un plus grand format.")
+    elif not asked and not not_converted:  # the list asks no quantity
+        text = ("⚖️ « À quantité égale » : le prix pour 1 kg / 1 L / 1 unité de chaque produit, la même quantité dans "
+                "chaque épicerie (c'est lui qui les compare). En grand : ce que vous payez à la caisse pour les "
+                "emballages.")
     else:
         compared = [f"les quantités de votre liste ({' · '.join(asked)})"] if asked else []
         if others:
             compared.append(f"1 kg / 1 L / 1 unité {'des autres produits' if asked else 'de chaque produit'}")
-        text = f"⚖️ « Comparaison » : le prix pour {' et pour '.join(compared)} (la même quantité partout)."
-        if not_converted:
-            text += f" Quantité non convertie : {', '.join(not_converted)}."
-        text += " En grand : ce que vous payez pour les emballages (leur nombre est dans le détail)."
-    st.markdown(f'<p class="eg-note">{html.escape(text)}</p>', unsafe_allow_html=True)
+        text = (f"⚖️ « À quantité égale » : le prix pour {' et pour '.join(compared)}, la même quantité dans chaque "
+                f"épicerie.{not_converted_text} En grand : ce que vous payez à la caisse pour les emballages (leur "
+                "nombre est dans le détail).")
+    st.markdown(f'<p class="eg-note">{html.escape(text, quote=False)}</p>', unsafe_allow_html=True)
 
 
 def search_prices_are_old():
@@ -420,8 +575,10 @@ def show_calculation(option):
                 to_pay = f"≈ {money(eg.to_pay(product))} ({unknown})"
             elif product.get("per"):  # a flyer price for a weight, e.g. "1 lb = 5,44 $"
                 to_pay = f"1 {product['per']} = {money(product['price'])}"
-            else:
-                to_pay = f"1 emballage = {money(product['price'])}"
+            else:  # e.g. "1 emballage (12 unités de 200 g) = 9,97 $" (see format_line)
+                content = taken_home(product)
+                inside = f" ({content_text(content, sold_in_units(word) or content[0] > 1)})" if content else ""
+                to_pay = f"1 emballage{inside} = {money(product['price'])}"
             flyer = " · 🏷️ circulaire" if product.get("flyer") else ""
             # "nowrap": the cards of the 3 options are narrow, keep "(50 kg)" and "= 80,00 $" on one line
             lines.append(f"**{html.escape(word)}** · {eg.CHAIN_NAMES[chain]}{flyer}  \n"
@@ -837,6 +994,15 @@ elif stage == "options":
 elif stage == "stores":
     ranking = st.session_state.ranking
     best_single = st.session_state.options["A"]  # cheapest store that has the whole list (or None)
+    # The 🏆 (the cheapest for the same quantity) can cost MORE at the cash register than another store with the
+    # whole list, e.g. 12 boxes of Kraft Dinner at 9,97 $ against 1 box at 1,49 $: then both cards say why
+    # (asked by the team, 2026-11-27, see best_costs_more_note and cheaper_today_note)
+    complete = [option for option in ranking if not option["missing_here"]]
+    best_store = next((option for option in complete
+                       if best_single is not None and option["stores"] == best_single["stores"]), None)
+    cheapest_today = min(complete, key=lambda option: option["package_total"], default=None)  # first if equal
+    best_costs_more = (best_store is not None and cheapest_today is not best_store
+                       and round(best_store["package_total"] - cheapest_today["package_total"], 2) > 0)
 
     show_title("Vos magasins", "Un seul arrêt : voici ce que coûte votre liste dans chaque épicerie à proximité.")
     incomplete_title_shown = False
@@ -863,19 +1029,27 @@ elif stage == "stores":
                                 f'<span class="eg-note">⚠️ Il manque ici : {html.escape(", ".join(missing_here))}</span>'
                                 '</div>', unsafe_allow_html=True)
             else:
-                # Same as the cards of "trajet multiple": the amount to pay big, the comparison (the ranking) small
-                note = f"Comparaison : {money(option['total'])}"
-                if best_single is not None and not is_best:
+                # Same as the cards of "trajet multiple": the amount to pay big, what a list of one product buys
+                # (« pour 12 unités de 200 g »), the price for the same quantity small (it ranks the stores)
+                note = f"{comparison_label(option)} : {money(option['total'])}"
+                if is_best and len(complete) > 1:
+                    note += " · le plus bas"
+                elif best_single is not None and not is_best:
                     extra = round(option["total"] - best_single["total"], 2)
-                    note += f" (+{money(extra)} par rapport au moins cher)" if extra > 0 else " (même prix que le moins cher)"
+                    note += f" ({money(extra)} de plus)" if extra > 0 else " (même prix)"
                 middle.markdown(f'<div class="eg-block"><p class="eg-price eg-medium">≈ {money(option["package_total"])} '
-                                f'<small>à payer</small></p><span class="eg-note">{note}</span></div>',
+                                f'<small>à payer</small></p>{format_line(option)}<span class="eg-note">{note}</span></div>',
                                 unsafe_allow_html=True)
             if right.button("Choisir", key=f"choose_store_{chain}", width="stretch",
                             type="primary" if is_best else "secondary"):
                 st.session_state.chosen_letter = "U"
                 st.session_state.chosen_store = option  # kept apart from the options A, B, C
                 go_to("result")
+            if best_costs_more and option is best_store:
+                st.markdown(f'<p class="eg-why">{best_costs_more_note(option, cheapest_today)}</p>',
+                            unsafe_allow_html=True)
+            elif best_costs_more and option is cheapest_today:
+                st.markdown(f'<p class="eg-why eg-cash">{cheaper_today_note(option)}</p>', unsafe_allow_html=True)
             show_calculation(option)
 
     show_ad(ads.cereal_banner())  # fake ad: right under the stores

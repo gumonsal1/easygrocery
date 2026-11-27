@@ -92,6 +92,10 @@
 #     ("13,48 $"). Real-AI test of the same day: Steps 6, 7 and 11 keep their firm words (ALL, NOT, ONLY): written
 #     more softly, with the reason of each rule instead, Haiku took many wrong products in Step 7.
 #     See list_instructions(), kinds_question() and match_question().
+#   - 2026-11-27 (asked by the team): screen 3 says what a package holds, e.g. « 9,97 $ pour 12 unités de 200 g »
+#     against « 1,49 $ pour 1 unité de 156 g », so that nobody wonders why the 🏆 costs more at the cash register.
+#     The number of units is read in the size only (« 12 x 200 g »): a size of ONE unit whose name speaks of a
+#     pack (« paquet de 6 ») tells nothing sure. See package_content().
 
 import html                             # to show texts from the internet safely on the map
 import json                             # to read the stores file (data/stores_QC.json)
@@ -1641,6 +1645,41 @@ def package_size(product):
     if abs(price_per_unit - product["unit_price"]) > 0.005 + 0.10 * product["unit_price"]:
         return None
     return size[0]
+
+
+# A name that speaks of a pack: "…, 12 Par Paquet", "paquet de 6", "24bouteilles", "10 x 355 ml", "… 8x", "(caisse)"
+PACK_IN_NAME = re.compile(
+    r"\d ?x ?\d|\b\d{1,3} ?x\b|\bx ?\d{1,3}\b|\bpar (?:paquet|emballage|boite|caisse)\b|"
+    r"\b(?:paquet|emballage|caisse) de \d|\bcaisse\b|"
+    r"\b\d{1,3} ?(?:bouteilles?|canettes?|cannettes?|boites?|sachets?|pots?|barres?|rouleaux?|contenants?|"
+    r"coupes?|bols?|tasses?|cannes?|un|unites?)\b")
+
+
+def package_content(product):
+    """What ONE package holds: (number of units, size of one unit, base unit), e.g. "12 x 200 g" → (12, 200.0, "g"),
+    "6x1.5l" → (6, 1500.0, "ml"), 30 eggs "30un" → (30, 1.0, "unité"), one box "156g" → (1, 156.0, "g").
+
+    None when we do not know it: no size we can trust (see package_size), sold by weight, or the size of a single
+    unit while the name speaks of a pack ("Boisson gazeuse citron-lime, paquet de 6", size "355ml"): the number of
+    units is then only in the name, and épiceries.ca's unit price is often wrong too (2026-11-27: Onibi
+    "10 x 355 ml" at 1,97 $/100 ml instead of 0,20 $).
+    Why (asked by the team, 2026-11-27): screen 3 says « 9,97 $ pour 12 unités de 200 g » against « 1,49 $ pour
+    1 unité de 156 g ». Only 6 % of the products of épiceries.ca write their number of units in the size (and 6 %
+    of the flyer deals of the week); we never guess it."""
+    if product.get("per") or not product.get("size") or package_size(product) is None:
+        return None
+    text = plain(product["size"]).strip()
+    found = SIZE_PATTERN.fullmatch(text if text[:1].isdigit() else "1" + text)  # "unité" = 1 unit (see read_size)
+    if not found:
+        return None
+    count, number, unit = found.groups()
+    factor, base = UNIT_AMOUNTS[unit]
+    count, size = int(count or 1), float(number.replace(",", ".")) * factor
+    if base == "unité":
+        return round(count * size), 1.0, "unité"  # e.g. 30 eggs
+    if count == 1 and PACK_IN_NAME.search(plain(product.get("name") or "")):
+        return None
+    return count, size, base
 
 
 def apply_quantities(price_table, items):
