@@ -141,6 +141,24 @@ def product_link(product):
     return f'<a href="{html.escape(product["link"])}" target="_blank" rel="noopener noreferrer">{name}</a>'
 
 
+# The flyer of the week on each chain's website (2026-12-03, asked by Gustavo): Economilk gives the chain of a
+# flyer deal but no product page, so screen 4 links « circulaire Maxi » to the chain's flyer. Each address was taken
+# from the menu of the chain's own site and opened on 2026-12-03. Walmart is not here: its site answered our browser
+# with an identity check (anti-robot), so its page could not be opened; its flyer products keep « circulaire »
+# without a link.
+FLYER_PAGES = {"maxi": "https://www.maxi.ca/fr/print-flyer", "provigo": "https://www.provigo.ca/fr/print-flyer",
+               "metro": "https://www.metro.ca/circulaire", "superc": "https://www.superc.ca/circulaire",
+               "iga": "https://www.iga.ca/fr/circulaire"}
+
+
+def flyer_link(chain):
+    """« circulaire Maxi » as a link to the chain's flyer of the week (new tab), or « circulaire » without a link."""
+    if chain not in FLYER_PAGES:
+        return "circulaire"
+    return (f'<a href="{html.escape(FLYER_PAGES[chain])}" target="_blank" rel="noopener noreferrer">'
+            f'circulaire {eg.CHAIN_NAMES[chain]}</a>')
+
+
 def price_text(product):
     """The price of a product: "4,99 $", or "5,44 $/lb" when a flyer price is for a weight (meat, cheese…)."""
     return money(product["price"]) + (f"/{product['per']}" if product.get("per") else "")
@@ -1116,8 +1134,9 @@ elif stage == "result":
                     # When épiceries.ca read this price in this chain (or until when the flyer deal is valid),
                     # and if it is a sale
                     read_on, old_price = "", ""
-                    if product.get("flyer"):  # this week's flyer (Economilk, 2026-11-21)
-                        read_on = f" · 🏷️ circulaire jusqu'au {french_date(product['valid_to'])} (Economilk)"
+                    if product.get("flyer"):  # this week's flyer (Economilk, 2026-11-21), with its link (2026-12-03)
+                        until = french_date(product["valid_to"])
+                        read_on = f" · 🏷️ {flyer_link(chain)} jusqu'au {until} (Economilk)"
                     elif product.get("date"):
                         if shows_old_warning(product):
                             # Read more than a week ago while the other prices are recent: the sale may have ended,
@@ -1135,7 +1154,8 @@ elif stage == "result":
                     for other in product.get("others", []):
                         note = ""
                         if other.get("flyer"):
-                            note = ", 🏷️ circulaire (Economilk)" + (", prix membre" if other.get("member") else "")
+                            note = (f", 🏷️ {flyer_link(chain)} (Economilk)"
+                                    + (", prix membre" if other.get("member") else ""))
                         elif shows_old_warning(other):  # only while the other prices are recent (2026-11-22)
                             note = f", ⚠️ prix du {french_date(other['date'])}"
                         others.append(f"{product_link(other)} ({brand_and_size(other)}, {price_text(other)}{note})")
@@ -1172,11 +1192,17 @@ elif stage == "result":
                     unsafe_allow_html=True)
         # ONE note about the links (2026-11-22, Gustavo; before: 2 notes). The store websites show the price and
         # stock of the store chosen ON THEIR SITE (test of 2026-10-30: iga.ca said "en rupture de stock" for IGA
-        # Atwater, not for the store near the user). The flyer deals (Economilk) have no product page.
+        # Atwater, not for the store near the user). The flyer deals (Economilk) have no product page: the link
+        # « circulaire Maxi » opens the chain's flyer (2026-12-03), except for Walmart (see FLYER_PAGES).
         links = ("🔗 Liens facultatifs : un nom souligné ouvre la page du produit sur le site de l'épicerie (le prix "
                  "et la disponibilité y sont ceux du magasin choisi sur ce site).")
-        shown = [product for _, product in option["items"].values()]
-        if any(p.get("flyer") or any(o.get("flyer") for o in p.get("others", [])) for p in shown):
+        # The chains with a flyer product on this screen (the product to buy or one of its other choices)
+        flyer_chains = {item_chain for item_chain, item in option["items"].values()
+                        for shown in [item] + item.get("others", []) if shown.get("flyer")}
+        if flyer_chains & FLYER_PAGES.keys():
+            links += (" Les produits 🏷️ « circulaire » viennent d'[Economilk](https://economilk.ca), sans page de "
+                      "produit : cherchez-les dans la circulaire de l'épicerie (lien « circulaire ») ou en magasin.")
+        elif flyer_chains:
             links += (" Les produits 🏷️ « circulaire » viennent d'[Economilk](https://economilk.ca) et n'ont pas de "
                       "lien : cherchez-les dans la circulaire ou en magasin.")
         st.caption(links)
