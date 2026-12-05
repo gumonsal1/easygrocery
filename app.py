@@ -1,4 +1,4 @@
-# app.py — the EpicerIA website (Streamlit), in French (project first called "EasyGrocery")
+# app.py — the EpicerIA website (Streamlit), in French
 #
 # What: the 4 screens of the approved mockup:
 #   1. "Accueil"      — the inputs (postal code zone, radius, trip type, grocery list)
@@ -42,7 +42,7 @@ import easygrocery as eg  # noqa: E402  (must come after the key is ready)
 # Page setup, texts and small helpers
 # =====================================================================
 
-APP_NAME = "EpicerIA"  # name shown to users (renamed from "EasyGrocery" on 2026-10-22)
+APP_NAME = "EpicerIA"  # name shown to users (since 2026-10-22; the first name of the project is in README.md)
 
 st.set_page_config(page_title=APP_NAME, page_icon="🛒", layout="centered")
 

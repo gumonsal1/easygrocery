@@ -1,7 +1,8 @@
-# easygrocery.py — the EasyGrocery functions, used by the website (app.py)
+# easygrocery.py — the EpicerIA functions, used by the website (app.py); the file keeps the project's first name
 #
-# What: the same functions as in the notebook EasyGrocery_MVP.ipynb (Steps 1 to 11),
+# What: the functions of the notebook EpicerIA_MVP.ipynb (Steps 1 to 11, prototype of 2026-10-22),
 #       copied here so the website can use them with:  import easygrocery as eg
+#       Since then they changed here only: the notebook stays the prototype (see README.md).
 # Why:  one single copy of the logic for the website. The notebook stays the
 #       explained document. RULE: when a function changes, change it HERE
 #       (and in the notebook if you want the explanation to stay true).
@@ -358,7 +359,7 @@ def get_coordinates(zone):
         response = requests.get(
             GEOCODER_CA_URL,
             params={"postal": zone, "json": 1},
-            headers={"User-Agent": "EasyGrocery-student-project"},       # say who we are
+            headers={"User-Agent": "EpicerIA-student-project"},       # say who we are
             timeout=20,
         )
         if response.status_code == 429:
@@ -372,7 +373,7 @@ def get_coordinates(zone):
     elif LOCATION_PROVIDER == "nominatim":
         # Nominatim asks every app to say its name (their rules). Max 1 request per second.
         # Not used since GeoNames (2026-10-21), and now it would only get the zone: it may not find it.
-        geolocator = Nominatim(user_agent="EasyGrocery-student-project")
+        geolocator = Nominatim(user_agent="EpicerIA-student-project")
         # country_codes="ca" → only search in Canada; timeout → stop waiting after 20 seconds
         location = geolocator.geocode(zone, country_codes="ca", timeout=20)
 
@@ -422,7 +423,7 @@ def address_from_position(latitude, longitude):
     (OpenStreetMap, free, max 1 request per second) finds the closest address.
     It is approximate (the nearest address to the store's point). None if nothing found.
     """
-    geolocator = Nominatim(user_agent="EasyGrocery-student-project")
+    geolocator = Nominatim(user_agent="EpicerIA-student-project")
     location = geolocator.reverse((latitude, longitude), language="fr", zoom=18, timeout=20)
     if location is None:
         return None
@@ -478,7 +479,7 @@ def find_nearby_stores(latitude, longitude, radius_km):
     response = requests.post(
         OVERPASS_URL,
         data={"data": query},
-        headers={"User-Agent": "EasyGrocery-student-project"},  # say who we are
+        headers={"User-Agent": "EpicerIA-student-project"},  # say who we are
         timeout=60,  # Overpass can be slow: wait up to 60 seconds
     )
     # Overpass is a free, shared server: sometimes it is busy (errors 429, 502, 504…)
@@ -740,7 +741,7 @@ def ask_epiceries(params):
     def request():
         if not hasattr(connections, "session"):
             connections.session = requests.Session()
-            connections.session.headers["User-Agent"] = "EasyGrocery-student-project"  # say who we are
+            connections.session.headers["User-Agent"] = "EpicerIA-student-project"  # say who we are
         wait_for_turn()  # épiceries.ca rule: only a few requests per second
         response = connections.session.get(API_BASE_URL, params=params, timeout=20)
         response.raise_for_status()  # exception if the server answers with an error (e.g. 500)

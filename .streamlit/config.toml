@@ -1,4 +1,4 @@
-# Theme of the EasyGrocery website (colors of the approved mockup, "market green")
+# Theme of the EpicerIA website (colors of the approved mockup, "market green")
 [theme]
 base = "light"
 primaryColor = "#0F6E56"             # main green: buttons, selected pills, progress bar
