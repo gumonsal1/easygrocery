@@ -1,16 +1,14 @@
-# EasyGrocery — Project Instructions
+# EpicerIA — Project Instructions (document de départ)
 
-> **This is the "living" context file of the project.**
-> Every time we learn something new or make a decision, we update this file.
-> Anyone on the team (or an AI assistant) should be able to read only this file and understand where the project stands.
-
-_Last updated: 2026-10-20_
+> 📌 **Document de départ.** Ce fichier a servi de contexte au début du projet : écrit le 20 octobre 2026 et complété jusqu'au 11 novembre 2026, il n'est plus mis à jour. L'état actuel du projet est décrit dans `README.md` (en français). Le projet s'appelait alors EasyGrocery : les noms de fichiers et de dossiers cités ici sont ceux de l'époque (le notebook s'appelle maintenant `EpicerIA_MVP.ipynb`).
+>
+> *Starting document: written on 2026-10-20 and completed until 2026-11-11; no longer updated. See `README.md` for the current state of EpicerIA (first called EasyGrocery).*
 
 ---
 
 ## 1. What we are building (the idea)
 
-EasyGrocery is a small **website** that helps a person buy their **grocery list at the lowest price**, in stores **near them**.
+EpicerIA is a small **website** that helps a person buy their **grocery list at the lowest price**, in stores **near them**.
 
 ### The 3 inputs (agreed — no more, no less)
 
@@ -71,8 +69,8 @@ Choose A, B or C:
 
 ### Disclaimer (must be shown in the app, always visible)
 
-> ⚠️ **EasyGrocery is a student project.** Prices come from épiceries.ca and are **indicative only**: they are updated about once a week and may contain errors or delays. **Availability in stores may change or not be exact.** Parts of this app may use AI, and **AI can make mistakes**. Always check prices in the store.
-> Price data: **épiceries.ca** (credit required by their terms of use). EasyGrocery is not affiliated with any grocery store.
+> ⚠️ **EpicerIA is a student project.** Prices come from épiceries.ca and are **indicative only**: they are updated about once a week and may contain errors or delays. **Availability in stores may change or not be exact.** Parts of this app may use AI, and **AI can make mistakes**. Always check prices in the store.
+> Price data: **épiceries.ca** (credit required by their terms of use). EpicerIA is not affiliated with any grocery store.
 
 ---
 
@@ -480,7 +478,7 @@ How to open the notebook in Colab: go to https://colab.research.google.com → *
 | 2026-10-21 | **Groq test (gpt-oss-120b, free tier)**: Step 4 ✅ (`épinards`, `tomates`, ~2 s); Step 6 ✅ but different labels (épinards: "frais", "hachés surgelés"; tomates: "entières", cerises, Roma, en dés, séchées, en conserve — no "Tomates rouges"); **Step 7 ❌ blocked**: free tier = **8 000 tokens per minute**, and Groq counts prompt + max answer: the épinards request asked 12 491 tokens (error 413 `rate_limit_exceeded`). "tomates" (446 products) would be ~3× bigger. Groq models in our account: gpt-oss-120b, gpt-oss-20b, qwen3.8-27b (+ voice/safety models). |
 | 2026-10-21 | geocoder.ca: free, no key, JSON with `latt`/`longt`; unknown code → `"error"` (code 008); throttles quickly (429 even at 1 request / 1.5 s during tests; "max 2 per sec", daily limit, see geocoder.ca/pricing). 1 request per search is fine. Near `J3Y 5E8` (5 km): Maxi, IGA, Super C, Metro, **Walmart**. |
 | 2026-10-21 | Website: Streamlit re-runs the whole script after every click → every result and AI answer is saved in `st.session_state` (no repeated API calls). Map shown with `st.iframe` (`st.components.v1.html` is deprecated). Theme in `.streamlit/config.toml`. On Streamlit Cloud the key will come from `st.secrets`. Overpass was busy (502/504) several times today and once took 48 s. |
-| 2026-10-21 | ⚠️ **Gemini free tier: only 20 requests per day** for `gemini-flash-latest` (= `gemini-3.8-flash`); error `429 RESOURCE_EXHAUSTED`. One EasyGrocery run uses 2 × (number of products) + 2 requests (Steps 4, 6, 7, 11) → about 3 runs/day with 2 products. Quota is per model: `gemini-flash-lite-latest` (`gemini-3.5-flash-lite`) still answered. To decide: switch model and/or group the requests of Steps 6–7 (1 request per step instead of 1 per product). |
+| 2026-10-21 | ⚠️ **Gemini free tier: only 20 requests per day** for `gemini-flash-latest` (= `gemini-3.8-flash`); error `429 RESOURCE_EXHAUSTED`. One EpicerIA run uses 2 × (number of products) + 2 requests (Steps 4, 6, 7, 11) → about 3 runs/day with 2 products. Quota is per model: `gemini-flash-lite-latest` (`gemini-3.5-flash-lite`) still answered. To decide: switch model and/or group the requests of Steps 6–7 (1 request per step instead of 1 per product). |
 | 2026-10-21 | `unitPrice.value` and `unitPrice.raw` can differ: `raw` uses the current (sale) price, e.g. 142 g for $1 → raw `0.70/100g`, value 2.11 → we use `raw`. Some products are priced per `unité` (e.g. spinach bunch) and cannot be compared with per-100 g ones. Gemini's matching varies a bit between runs (e.g. "Tomates rouges en grappe" sometimes included, sometimes not) → known limit, AI disclaimer. |
 | 2026-10-21 | épiceries.ca search details: exact letters (Maxi `œufs` vs IGA `oeufs` → search both spellings); max 100 results per call, more pages with `offset` (we read up to 300). **Super C returns 0 products for everything** (`lait`, `pain`, `tomates`…) → in practice Super C is never compared. Step 5 for 2 words × 5 chains ≈ 20 s. |
 | 2026-10-21 | Overpass test (5 km around H2X 1Y4): 161 shops; our 5 chains found (Provigo 0.19 km … Maxi 1.69 km), **no Walmart**. Many stores have **no address** in OpenStreetMap (coordinates only). Overpass sometimes answers **502 (busy)** → wait 1 minute and retry. |

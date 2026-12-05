@@ -1,16 +1,18 @@
-# 🛒 EasyGrocery — MVP
+# 🛒 EpicerIA — MVP
 
-**EasyGrocery aide une personne à acheter sa liste d'épicerie au plus bas prix, dans les épiceries près de chez elle.**
+**EpicerIA aide une personne à acheter sa liste d'épicerie au plus bas prix, dans les épiceries près de chez elle.**
 
 Projet universitaire — HEC Montréal, cours TECH 60711 (automne 2026).
 
 | | |
 |---|---|
-| Équipe | _[Nom 1]_, _[Nom 2]_, _[Nom 3]_, _[Nom 4]_ |
-| Professeur·e | _[à compléter]_ |
-| Date de remise | _[à compléter]_ |
+| Équipe | Audrey Jacob, Mariah Mawlawi, Gustavo Monsalvo, Emilie Fatyma Zegrour |
+| Professeur | Hamza Ali |
+| Présentation | 3 décembre 2026 |
 
-> ⚠️ **Avertissement — EasyGrocery est un projet étudiant.** Les prix proviennent d'**épiceries.ca** et sont **indicatifs seulement** : ils sont mis à jour environ une fois par semaine et peuvent contenir des erreurs ou des retards. **La disponibilité en magasin peut changer ou ne pas être exacte.** Cette application utilise l'IA, et **l'IA peut faire des erreurs**. Vérifiez toujours les prix en magasin. EasyGrocery n'est affilié à aucune épicerie.
+*Le projet s'appelait d'abord EasyGrocery (renommé EpicerIA le 22 octobre 2026). Le dépôt GitHub et le fichier `easygrocery.py` gardent ce nom, car le site en ligne les utilise.*
+
+> ⚠️ **Avertissement — EpicerIA est un projet étudiant.** Les prix proviennent d'**épiceries.ca** et des **circulaires de la semaine** (Economilk) et sont **indicatifs seulement**. épiceries.ca n'a relevé aucun nouveau prix depuis le 29 octobre 2026 (constaté jusqu'au 3 décembre 2026) : le site indique l'âge des prix, et seules les circulaires sont de la semaine. Les prix peuvent contenir des erreurs. **La disponibilité en magasin peut changer ou ne pas être exacte.** Cette application utilise l'IA, et **l'IA peut faire des erreurs**. Vérifiez toujours les prix en magasin. EpicerIA n'est affilié à aucune épicerie.
 
 ---
 
@@ -70,7 +72,7 @@ Option C – équilibré : IGA + Provigo ..... 10,20 $  (économie de 9,30 $)
 
 ## 2. Comment ça fonctionne — approche hybride
 
-**Notre code Python** fait tout ce qui doit être exact (localisation, magasins, prix, calculs). **L'IA** (Claude Haiku 5.5 sur le site web, Google Gemini dans le notebook) fait seulement les tâches de langage. **Les prix viennent toujours d'épiceries.ca, jamais de l'IA.**
+**Notre code Python** fait tout ce qui doit être exact (localisation, magasins, prix, calculs). **L'IA** (Claude Haiku 5.5 sur le site web, Google Gemini dans le notebook) fait seulement les tâches de langage. **Les prix viennent toujours d'épiceries.ca ou des circulaires de la semaine (Economilk), jamais de l'IA.**
 
 | Étape | Qui | Ce qui se passe |
 |---|---|---|
@@ -78,7 +80,7 @@ Option C – équilibré : IGA + Provigo ..... 10,20 $  (économie de 9,30 $)
 | 2. Zone → coordonnées | Notre code → **fichier GeoNames** (sur notre ordinateur) | `J3Y` → centre de la zone (45,491, -73,399) |
 | 3. Magasins à proximité | Notre code → **OpenStreetMap** (site web : fichier `data/stores_QC.json` ; notebook : Overpass) | Le Maxi, IGA, Super C, Metro, Provigo et Walmart le plus proche de chaque chaîne |
 | 4. Comprendre la liste | **IA** | « I need spinach and organic 2% milk » → `épinards` ; `lait 2%` + précision `biologique` ; la catégorie d'épiceries.ca de chaque produit (ex. `lait` → 7 Lait) ; et la quantité, si la liste la donne (« 50kg de riz » → 50 kg ; « 24 boîtes de conserve de tomates » → `tomates` + précision `en conserve`, 24 unités) ; la marque écrite (« Great Value beurre de peanut » → `beurre d'arachide`, marque `Great Value`), seulement pour le dire à l'écran 2 |
-| 5. Chercher les produits | Notre code → **épiceries.ca** | Une seule recherche par produit, dans toutes les chaînes à la fois (orthographes `2%` / `2 %` et `œufs` / `oeufs` ; aussi `lait bio` si on demande du biologique). Un mot coupé à 600 résultats (ex. « lait » : 1 607) est cherché de nouveau dans sa catégorie (« lait » dans Lait : 261) |
+| 5. Chercher les produits | Notre code → **épiceries.ca** | Une seule recherche par produit, dans toutes les chaînes à la fois (orthographes `2%` / `2 %` et `œufs` / `oeufs` ; aussi `lait bio` si on demande du biologique). Un mot coupé à 600 résultats (ex. « lait » : 1 607) est cherché de nouveau dans sa catégorie (« lait » dans Lait : 261). En même temps, notre code demande à **Economilk** les offres des circulaires de la semaine près de la zone (depuis le 22 novembre 2026) |
 | 6. Clarifier avec l'utilisateur | **IA** + notre code | « tomates » → Roma ? cerises ? en conserve ? Les types sont nommés comme dans les magasins (« Lait 2 % », « Lait écrémé »). Toutes les questions sur un seul écran ; le type demandé, ex. « biologique », est déjà choisi |
 | 7. Choisir le produit équivalent | **IA** + notre code | Si la recherche d'un mot a été coupée à 600 (ex. « lait »), notre code cherche aussi le type choisi (ex. `lait 2 %`), car certains produits n'ont pas de catégorie ; l'IA trouve les bons produits, aussi sous un autre nom (« Pommes de terre tout usage » chez Walmart pour « Pommes de terre blanches »), mais pas les conserves d'un produit frais ; si une épicerie proche n'a alors aucun produit de ce type, l'IA regarde une **2e fois** seulement les produits de cette épicerie (2 novembre 2026 : parmi 584 riz, elle avait oublié tous ceux d'IGA), et notre code y refuse le riz précuit ou instantané si l'IA n'en a choisi dans aucune autre épicerie ; notre code lit le **dernier prix de chaque chaîne** (détail du produit sur épiceries.ca) et garde le meilleur prix unitaire par chaîne, plus les 2 suivants (autres choix). S'il n'y a pas de prix unitaire, notre code divise le prix par le nombre d'unités écrit sur l'emballage (12 œufs à 4,08 $ → 0,34 $ l'œuf) |
 | 8. Calculer les options A, B, C | Notre code (mathématiques, **sans IA**) | Teste tous les groupes de magasins possibles ; calcule aussi le coût de la liste dans chaque magasin (trajet unique). Si la liste donne une quantité, on compare cette quantité dans chaque magasin (50 kg de riz = 500 × 100 g) et on compte les emballages à acheter (7 sacs de 8 kg) |
@@ -113,13 +115,15 @@ py -m pip install notebook requests geopy folium google-genai
 ### 3.3 Lancer le notebook
 ```
 cd "<dossier du projet>"
-py -m notebook EasyGrocery_MVP.ipynb
+py -m notebook EpicerIA_MVP.ipynb
 ```
 Exécuter les cellules de haut en bas (Maj + Entrée), ou seulement la **Partie 2** (`run_easygrocery()`) après avoir exécuté la Partie 0 et les étapes une fois.
 
+Le notebook est le **prototype du 22 octobre 2026** (IA : Google Gemini). Le site web a beaucoup évolué depuis (Claude Haiku 5.5, circulaires de la semaine, quantités, trajet unique, règle des 5 $…) : son code à jour est dans `easygrocery.py` et `app.py`.
+
 ### 3.4 Lancer le site web (en français)
 ```
-py -m pip install streamlit
+py -m pip install -r requirements.txt
 py -m streamlit run app.py
 ```
 Puis ouvrir http://localhost:8501 dans le navigateur. Le site a 4 écrans : accueil (les entrées), précisions, « Vos 3 options » (trajet multiple) ou « Vos magasins » (trajet unique), puis la liste et la carte.
@@ -161,14 +165,14 @@ Le détail de toutes les décisions est dans `projectInstructions.md`.
 ## 5. Limites connues
 
 - **Prix par chaîne, pas par succursale :** épiceries.ca donne un prix par chaîne ; on suppose qu'il est le même dans toutes les succursales.
-- **Super C :** les derniers prix Super C d'épiceries.ca datent du 29 août 2026. Les prix de plus de 30 jours ne sont pas comparés : Super C est donc exclu pour le moment, et le site l'indique (« ⏳ Non comparé »).
+- **Super C :** les derniers prix Super C d'épiceries.ca datent du 29 août 2026, plus de 30 jours avant ceux des autres chaînes : ils ne sont pas comparés. Depuis le 22 novembre 2026, les produits Super C des circulaires de la semaine (Economilk) sont comparés, et le site l'indique (« ⏳ Super C : prix d'épiceries.ca trop anciens, seuls les produits de la circulaire de cette semaine sont comparés ») ; sans circulaire, Super C n'est pas comparé (« ⏳ Non comparé »).
 - **Adresses manquantes :** certains magasins n'ont pas d'adresse dans OpenStreetMap (le point sur la carte reste exact).
 - **Recherche par mots :** épiceries.ca cherche les lettres exactes, dans l'ordre (`œufs` ≠ `oeufs`, `2%` ≠ `2 %`, et « lait 2% biologique » ne trouve rien). On cherche donc les deux orthographes, et le produit sans ses précisions (`lait 2%`, puis `lait bio`).
 - **Mots très généraux :** « lait » donne environ 1 600 résultats et « pain » plus de 1 100, mais nous lisons les 600 premiers. épiceries.ca les trie par date de mise à jour, pas par pertinence : le 31 octobre 2026, les 600 premiers de « lait » étaient surtout des savons, du chocolat et du lait de coco, l'écran 2 proposait « Lait de vache », et le site disait « Il manque ici : lait ». Maintenant, ces mots sont cherchés dans la catégorie du produit choisie par l'IA (« lait » dans Lait : 261 résultats, dont 64 des 77 laits ordinaires), et l'étape 7 cherche aussi le type choisi à l'écran 2 (`lait 2 %`, `pain blanc`) pour trouver les produits sans catégorie (ex. le lait 2 % de 4 L à 8,16 $ d'IGA et de Metro). Si l'IA se trompe de catégorie, un produit peut encore manquer.
 - **Prix unitaire manquant :** certains produits n'ont pas de prix unitaire dans épiceries.ca (1er novembre 2026 : aucun des 8 œufs frais de Walmart). Si le nom ou le lien dit combien d'unités il y a (« 12 oeufs », « 30 compte »), notre code calcule le prix par unité (4,08 $ ÷ 12 = 0,34 $ l'œuf). Sinon, le produit ne peut pas être comparé, et le site peut dire qu'il manque (ex. « Gray Ridge oeufs blancs moyens »).
 - **Prix unitaire mal écrit :** épiceries.ca écrit parfois le prix unitaire en cents, avec un caractère abîmé (2 novembre 2026 : « 49.0Â¢/100g » pour les « Pâtes spaghetti great value » de Walmart), et la recherche s'arrêtait avec une erreur. Notre code lit maintenant les cents (49 ¢ → 0,49 $) et ignore un prix unitaire qui n'est pas un nombre. Un prix de 0 $ dans une chaîne (le même spaghetti chez Walmart : « 0.00/100g ») n'est pas comparé. Dans la recherche, « 0.00 » est fréquent (56 riz sur 600) alors que le détail du produit a le vrai prix : ces produits restent donc vérifiés.
 - **Singulier et pluriel :** une précision au pluriel correspond à un type au singulier (11 novembre 2026 : « 2 poulets entiers » affichait « Nous n'avons pas trouvé exactement « poulets entiers » » alors que le type « Poulet entier » était trouvé).
-- **Autres noms d'un produit :** épiceries.ca ne trouve que les lettres exactes (11 novembre 2026 : « rib steak », traduit « steak de côtes », ne donnait aucun produit, alors que les épiceries écrivent « Bifteck de côte »). L'IA de l'étape 4 donne maintenant d'autres noms du même produit ; l'étape 5 les cherche seulement quand la première recherche ne trouve rien.
+- **Autres noms d'un produit :** épiceries.ca ne trouve que les lettres exactes (11 novembre 2026 : « rib steak », traduit « steak de côtes », ne donnait aucun produit, alors que les épiceries écrivent « Bifteck de côte »). L'IA de l'étape 4 donne maintenant d'autres noms du même produit ; l'étape 5 les cherche seulement quand la première recherche ne trouve rien. Ils ne sont donc pas cherchés quand la première recherche trouve quelques produits, même mauvais (3 décembre 2026 : « viande hachée » ne trouve que « Garniture pour tarte à la viande hachée » et deux produits sans viande, car les épiceries écrivent « bœuf haché », « porc haché »… : il faut écrire « bœuf haché »). Pas encore corrigé.
 - **Marques :** EpicerIA cherche le prix le plus bas pour un produit équivalent, pas une marque précise. Les marques de la liste ne sont donc pas cherchées (10 novembre 2026, J4K 1N1 : « Great Value beurre de peanut, Selection fromage cheddar, Sans Nom jus d'orange » en trajet unique → Metro, 19,40 $, avec d'autres marques). L'écran 2 le dit : « Marques non prises en compte : Great Value (beurre d'arachide)… ».
 - **Rabais terminés :** un rabais peut avoir pris fin depuis la dernière lecture d'épiceries.ca. La date de chaque prix est affichée en gris dans la liste (« prix du … »). Quand les prix les plus récents d'épiceries.ca ont plus de 7 jours (c'est le cas depuis novembre 2026 : aucun prix relevé après le 29 octobre), un seul avis en haut de la liste dit depuis combien de jours ils ont été relevés (« Prix d'épiceries.ca relevés il y a 24 à 54 jours : vérifiez le prix et la disponibilité en magasin »). Quand les prix sont récents, un ⚠️ signale seulement ceux relevés il y a plus de 7 jours.
 - **Disponibilité :** épiceries.ca ne dit pas si un produit est en stock. Le site de chaque épicerie montre le prix et la disponibilité du magasin choisi sur ce site (pour IGA, sans magasin choisi : IGA Atwater, à Montréal), pas forcément ceux du magasin près de chez vous. Notre site le rappelle sous le total à payer, et propose pour chaque produit 2 autres choix du même type dans le même magasin (« Si ce produit manque »).
@@ -187,26 +191,34 @@ Le détail de toutes les décisions est dans `projectInstructions.md`.
 
 La **Partie 3** du notebook contient 6 tests automatiques (sans IA) : lecture des entrées, reconnaissance des chaînes, orthographes, prix unitaires, calcul des options A/B/C comparé à un calcul fait **à la main**, et localisation de `H2X 1Y4` à Montréal. Les étapes avec IA sont vérifiées en lisant les résultats.
 
+**Site web.** Chaque changement du site a été testé avant d'être publié :
+- des scripts de test de Streamlit (`AppTest`) qui parcourent les 4 écrans avec une « fausse IA » et des produits préparés à la main (aucun coût, aucune donnée réelle), par exemple les 6 cas du lien vers la circulaire (3 décembre 2026) ;
+- le site lancé sur notre ordinateur et vérifié dans un navigateur ;
+- pour les changements des instructions de l'IA, des recherches avec la vraie IA (quelques cents par essai).
+
+Ces scripts de test ne sont pas dans le dépôt : ils utilisent des chemins de notre ordinateur. Leurs résultats sont décrits, avec leur date, dans les sections 4 et 5.
+
 ---
 
 ## 7. Fichiers du projet
 
 ```
 ├── README.md                  ← ce fichier
-├── projectInstructions.md     ← contexte complet, décisions et apprentissages (en anglais)
-├── EasyGrocery_MVP.ipynb      ← le notebook : les 11 étapes expliquées + tests
-├── test_gemini_epiceries.py   ← premier test de connexion épiceries.ca + Gemini
-├── easygrocery.py             ← les fonctions (copiées du notebook), utilisées par le site web
+├── projectInstructions.md     ← document de départ (en anglais) : l'idée, les règles et les décisions jusqu'au 11 novembre 2026
+├── EpicerIA_MVP.ipynb         ← le notebook : le prototype du 22 octobre 2026 (les 11 étapes expliquées + tests, IA Gemini)
+├── test_gemini_epiceries.py   ← premier test de connexion épiceries.ca + Gemini (octobre 2026)
+├── easygrocery.py             ← les fonctions du site web (étapes 1 à 11), venues du notebook puis améliorées
 ├── app.py                     ← le site web Streamlit, en français (4 écrans)
 ├── style.css                  ← l'apparence du site (tailles, cartes, les 4 étapes en haut de l'écran)
 ├── politique_confidentialite.md ← la politique de confidentialité ouverte par le lien de l'écran 1
 ├── ads.py                     ← les publicités fictives (démo, dessins SVG ; SHOW_ADS dans app.py)
 ├── ads.css                    ← l'apparence et les mouvements de ces publicités
+├── requirements.txt           ← les bibliothèques Python du site (installées par Streamlit Community Cloud)
 ├── .streamlit/config.toml     ← les couleurs du site (vert « marché »)
 ├── update_stores.py           ← télécharge (à la main) la liste des épiceries du Québec depuis OpenStreetMap
 ├── data/stores_QC.json        ← cette liste (créée par update_stores.py ; © OpenStreetMap, ODbL)
 ├── data/geonames_CA.txt       ← position des zones de codes postaux (GeoNames, CC-BY 4.0)
-└── EasyGrocery_presentation_equipe.docx ← présentation simple du projet pour l'équipe
+└── data/geonames_readme.txt   ← la description des fichiers de GeoNames
 ```
 
 ---
@@ -218,4 +230,4 @@ La **Partie 3** du notebook contient 6 tests automatiques (sans IA) : lecture de
 - **Codes postaux :** [GeoNames](https://www.geonames.org), sous licence [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) (fichier `data/geonames_CA.txt`).
 - **Cartes et magasins :** © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright) (Overpass, Folium ; Nominatim en option).
 - **IA :** Claude Haiku 5.5 (Anthropic) pour le site web ; Google Gemini pour le notebook ; Groq (gpt-oss-120b) en option.
-- EasyGrocery n'est affilié à aucune épicerie.
+- EpicerIA n'est affilié à aucune épicerie.

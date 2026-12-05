@@ -29,7 +29,7 @@ def search_products(search_word, store):
     response = requests.get(
         API_BASE_URL,
         params={"endpoint": "search", "q": search_word, "store": store, "limit": 20},
-        headers={"User-Agent": "EasyGrocery-student-project"},  # be polite: say who we are
+        headers={"User-Agent": "EpicerIA-student-project"},  # be polite: say who we are
         timeout=20,  # stop waiting after 20 seconds
     )
     response.raise_for_status()  # exception if the server answers with an error (e.g. 500)

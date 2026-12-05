@@ -31,7 +31,7 @@ print("Asking OpenStreetMap (Overpass) for the stores of Québec… (can take 1-
 response = requests.post(
     OVERPASS_URL,
     data={"data": QUERY},
-    headers={"User-Agent": "EasyGrocery-student-project"},  # say who we are
+    headers={"User-Agent": "EpicerIA-student-project"},  # say who we are
     timeout=400,
 )
 if response.status_code != 200:
